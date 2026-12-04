@@ -143,6 +143,7 @@ window.BLOFF_SPORSMAL = [
   ['aaret', "Erling Haaland scoret ___ mål i fotball-VM 2026.", "7", ["sju", "syv"]],
   ['aaret', "Da kong Harald V døde i 2026, tok kronprins Haakon kongenavnet ___.", "Haakon VIII", ["haakon 8", "haakon den åttende"]],
   ['aaret', "Etter kong Haralds død ble ___ kronprinsesse og nummer én i arverekkefølgen.", "Ingrid Alexandra", ["ingrid", "prinsesse ingrid alexandra"]],
+  ['aaret', "Marius Borg Høiby ble i juni 2026 dømt til ___ fengsel i Oslo tingrett.", "fire år", ["4 år", "4", "fire"]],
   ['aaret', "Kong Haralds søster ___ døde 11. september 2026, 94 år gammel.", "prinsesse Astrid", ["astrid"]],
   ['aaret', "Herrelandslaget i ishockey tok Norges første VM-medalje i 2026 ved å slå ___ i bronsefinalen.", "Canada", ["kanada"]],
   ['aaret', "Raketten Spectrum ble i september 2026 skutt opp i bane fra ___.", "Andøya", ["andøya spaceport", "andøya space"]],
