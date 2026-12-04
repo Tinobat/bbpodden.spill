@@ -4942,7 +4942,7 @@ function hdr(){
   const g=S.game;
   let meta='';
   if(S.view!=='setup'&&g) meta=`<div class="meta"><span class="pill">${esc(g.cat)}</span><span class="pill">Topp ${g.N}</span><span class="pill">Runde ${g.round}${g.roundLimit?' / '+g.roundLimit:''}</span></div>`;
-  return `<header class="top"><div class="logo"><a href="../" title="Alle BB-spill" style="display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none"><img class="merke" src="../assets/bb-merke.png" alt="BB – Idrett og kultur"><h1>BB <span>PINPOINT</span></h1></a><small>Julebord-utgaven</small></div>${meta}</header>`;
+  return `<header class="top"><div class="logo"><a href="../" title="Alle BB-spill" style="display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none"><img class="merke" src="../assets/bb-merke.png" alt="BB – Idrett og kultur"><h1><span>PINPOINT</span></h1></a><small>Julebord-utgaven</small></div>${meta}</header>`;
 }
 function setupView(){
   const c=S.cats.find(x=>x.id===S.setup.catId)||S.cats[0];
