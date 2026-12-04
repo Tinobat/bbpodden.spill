@@ -17,7 +17,7 @@
 .tm.on{display:flex}.tm span{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:var(--cream)}
 .tm.low span{background:var(--rose)}
 </style>
-<header class="top"><a class="brand" href="../" title="Alle BB-spill"><img class="logo" src="../assets/bb-merke.webp" alt="BB – Idrett og kultur"><h1>BB Bløff</h1></a><span class="sp"></span><span class="rnd" id="rnd"></span><div class="tm" id="tm"><span id="tmv">30</span></div><button class="ibtn" id="snd" type="button" title="Lyd av/på"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="sndw" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span class="lbl" id="sndt">Lyd på</span></button><button class="ibtn" id="fs" type="button" aria-label="Fullskjerm" title="Fullskjerm (F)" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path id="fsi" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="lbl" id="fst">Fullskjerm</span></button></header>
+<header class="top"><a class="brand" href="../" title="Alle BB-spill"><img class="logo" src="../assets/bb-merke.png" alt="BB – Idrett og kultur"><h1>BB Bløff</h1></a><span class="sp"></span><span class="rnd" id="rnd"></span><div class="tm" id="tm"><span id="tmv">30</span></div><button class="ibtn" id="snd" type="button" title="Lyd av/på"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="sndw" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span class="lbl" id="sndt">Lyd på</span></button><button class="ibtn" id="fs" type="button" aria-label="Fullskjerm" title="Fullskjerm (F)" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path id="fsi" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="lbl" id="fst">Fullskjerm</span></button></header>
 
 <style>
 main{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px) 60px}
@@ -313,7 +313,7 @@ function localPick(pid){
 function renderStart(){
   setRnd();
   app.innerHTML=`<div class="grid2" style="margin-top:0;align-items:center"><div class="card pop"><span class="cat">Julebord-utgaven</span><h2 class="big" style="color:var(--teal2)">BB Bløff</h2><p style="margin:6px 0 0">Skriv en bløff, lur kompisene, finn det riktige svaret.</p><p class="script" style="font-size:34px;color:var(--goldd);margin:6px 0 0">BB-Podden</p></div>
-  <img class="hero-logo pop" alt="BB-Podden podcast" src="../assets/bbpodden-logo.png"></div>
+  <img class="hero-logo pop" alt="BB – Idrett og kultur" src="../assets/bb-front.png"></div>
   <div class="modes">
   <button class="mode" data-act="mode" data-v="host"><b>Storskjerm</b>Start et spill på TV-en eller PC-en. Gutta blir med fra mobilen med QR-kode.</button>
   <button class="mode" data-act="mode" data-v="player"><b>Bli med</b>Har du en kode fra storskjermen? Bli med fra denne mobilen.</button>
