@@ -125,6 +125,7 @@ const catName=id=>(CATS.find(c=>c.id===id)||{}).navn||'';
 
 const S=Object.assign({ansT:30,voteT:10,right:1000,rightMin:750,fool:500,know:500,showAuth:false,rounds:10,cats:CATS.filter(c=>c.id!=='egne').map(c=>c.id),custom:''},(()=>{const o=ls.get('set2',null);if(o){delete o.voteT;return o}return{}})(),ls.get('set3',{}));
 const saveS=()=>ls.set('set3',S);
+{S.seen=S.seen||S.cats.slice();for(const c of CATS)if(c.id!=='egne'&&!S.seen.includes(c.id)){S.seen.push(c.id);if(!S.cats.includes(c.id))S.cats.push(c.id)}}
 let mode=null,peer=null,conn=null,netOK=false,netState='connecting',lastData=0,code='';const conns=new Map();const PREFIX='bbbloff-bbpodden-';
 const params=new URLSearchParams(location.search);
 
