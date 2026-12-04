@@ -133,7 +133,6 @@ window.BLOFF_SPORSMAL = [
   ['aaret', "Etter 16 år som statsminister tapte ___ parlamentsvalget i Ungarn i april 2026.", "Viktor Orbán", ["orbán", "orban", "viktor orban"]],
   ['aaret', "I januar 2026 flyttet ___ hovedstaden fra Malabo til Ciudad de la Paz.", "Ekvatorial-Guinea", ["ekvatorial guinea", "ekvatorialguinea"]],
   ['aaret', "Spania vant VM-finalen i fotball 2026 med 1–0 over ___.", "Argentina", []],
-  ['aaret', "I mai 2026 erklærte WHO et utbrudd av ___ i DR Kongo og Uganda som internasjonal folkehelsekrise.", "ebola", []],
   ['aaret', "USA meldte seg formelt ut av FN-organisasjonen ___ i januar 2026.", "WHO", ["verdens helseorganisasjon"]],
   ['aaret', "Den norske filmen som vant Oscar for beste internasjonale film i mars 2026, heter «___».", "Affeksjonsverdi", ["sentimental value"]],
   ['aaret', "Johannes Høsflot Klæbo tok sitt sjette og siste gull i OL 2026 på ___.", "50 km klassisk", ["50 km", "femmila", "50 kilometer"]],
