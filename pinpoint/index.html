@@ -7,7 +7,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Great+Vibes&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap">
 <style>
 /* Layout: broadcast scoreboard on the left, the ranked list as a numbered tile board on the right; stacks to one column on phones */
 :root{
@@ -160,6 +160,31 @@ label{font-family:var(--cond);font-weight:600;text-transform:uppercase;letter-sp
 .final .nm{font-family:var(--cond);font-weight:700;font-size:26px}
 .final .pts{font-family:var(--display);font-size:34px;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- BB-julekalender-stil ---- */
+:root:not(#_){
+  --bg:#F3E8D3; --surface:#FBF5EC; --surface-2:#EFE3CC; --ink:#0A3F4A; --muted:#4C6A6F;
+  --line:#D8C6A2; --brand:#0B5866; --brand-ink:#FBF5EC; --gold:#C7901F; --rose:#C9877A;
+  --zone:#F4D9CF; --zone-line:#C9877A; --hit:#0B5866; --bad:#B0413A; --good:#1E8A55;
+  --p1:#0B5866; --p2:#C7901F; --p3:#C9877A; --p4:#7A4E28; --p5:#4F5E9A; color-scheme:light}
+body{background:repeating-linear-gradient(135deg,#0B5866 0 48px,#064E5C 48px 96px);background-attachment:fixed;overflow-x:clip}
+.wrap{position:relative;z-index:1}
+.jul-bg{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.jul-bg .bb{position:absolute;font:400 clamp(48px,6vw,78px)/1 "Great Vibes",cursive;color:rgba(222,164,52,.36);transform:rotate(-10deg);white-space:nowrap}
+.jul-bg .sn{position:absolute;top:-6vh;color:#fff;opacity:.8;animation:snow linear infinite}
+.jul-bg .sn svg{display:block;width:100%;height:100%}
+@keyframes snow{from{transform:translate3d(0,-8vh,0) rotate(0deg)}to{transform:translate3d(3vw,112vh,0) rotate(200deg)}}
+header.top{background:rgba(4,44,56,.82);backdrop-filter:blur(6px);border-radius:14px;padding:12px 18px;border-bottom:6px solid transparent;border-image:linear-gradient(90deg,#B9842A,#F6C95C 35%,#FBDD8A 50%,#E9AE3A 65%,#B9842A) 1}
+.logo{align-items:center}
+.logo .merke{height:48px;width:auto;display:block}
+.logo h1{color:#F8EFE2}.logo h1 span{color:#F6C95C}
+.logo small{color:rgba(248,239,226,.75)}
+.panel{border-top:6px solid #E9AE3A;box-shadow:0 8px 0 rgba(0,0,0,.15)}
+.turn{box-shadow:inset 0 0 0 2px #F6C95C}
+.toast{color:#F8EFE2;text-shadow:0 4px 0 #064E5C,0 8px 24px rgba(0,0,0,.35);z-index:50}
+button.primary{background:linear-gradient(180deg,#F6C95C,#E9AE3A);color:#0A3F4A;border-color:#B9842A;box-shadow:0 3px 0 #B9842A}
+.turn{background:#043743}
+@media (prefers-reduced-motion:reduce){.jul-bg .sn{display:none}}
 </style>
 
 </head>
@@ -4706,7 +4731,7 @@ function hdr(){
   const g=S.game;
   let meta='';
   if(S.view!=='setup'&&g) meta=`<div class="meta"><span class="pill">${esc(g.cat)}</span><span class="pill">Topp ${g.N}</span><span class="pill">Runde ${g.round}${g.roundLimit?' / '+g.roundLimit:''}</span></div>`;
-  return `<header class="top"><div class="logo"><a href="../" title="Alle BB-spill" style="color:inherit;text-decoration:none"><h1>BB <span>PINPOINT</span></h1></a><small>Fotballutgaven</small></div>${meta}</header>`;
+  return `<header class="top"><div class="logo"><a href="../" title="Alle BB-spill" style="display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none"><img class="merke" src="../assets/bb-merke.png" alt="BB – Idrett og kultur"><h1>BB <span>PINPOINT</span></h1></a><small>Julebord-utgaven</small></div>${meta}</header>`;
 }
 function setupView(){
   const c=S.cats.find(x=>x.id===S.setup.catId)||S.cats[0];
@@ -4895,5 +4920,6 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
 })();
 </script>
 
+<script src="../assets/jul.js"></script>
 </body>
 </html>
