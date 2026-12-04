@@ -1,0 +1,4899 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BB Pinpoint</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<style>
+/* Layout: broadcast scoreboard on the left, the ranked list as a numbered tile board on the right; stacks to one column on phones */
+:root{
+  --bg:#E9DEC8; --surface:#F5EEDF; --surface-2:#DCCFB4; --ink:#1E2A2B; --muted:#5E6A66;
+  --line:#C9BA9B; --brand:#4A696C; --brand-ink:#F5EEDF; --gold:#B8862A; --rose:#B76E62;
+  --zone:#E7C9BF; --zone-line:#C58A7E; --hit:#2F6F73; --bad:#A3392E; --good:#2E7D4F;
+  --p1:#2F6F73; --p2:#B8862A; --p3:#B76E62; --p4:#7A4E28; --p5:#4F5E9A;
+  --display:"Anton","Impact","Arial Narrow Bold",sans-serif;
+  --body:"Barlow","Segoe UI",system-ui,sans-serif;
+  --cond:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#142123; --surface:#1C2D30; --surface-2:#243A3D; --ink:#EDE4D1; --muted:#A3B0AA;
+  --line:#33494C; --brand:#6F9A9D; --brand-ink:#0F1A1B; --gold:#D9A845; --rose:#D18E82;
+  --zone:#3B2B2A; --zone-line:#C58A7E; --hit:#7FB7B9; --bad:#E07A6C; --good:#6CC08E;
+  --p1:#6FB3B6; --p2:#D9A845; --p3:#D18E82; --p4:#C08A5A; --p5:#8E9DE0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#142123; --surface:#1C2D30; --surface-2:#243A3D; --ink:#EDE4D1; --muted:#A3B0AA;
+  --line:#33494C; --brand:#6F9A9D; --brand-ink:#0F1A1B; --gold:#D9A845; --rose:#D18E82;
+  --zone:#3B2B2A; --zone-line:#C58A7E; --hit:#7FB7B9; --bad:#E07A6C; --good:#6CC08E;
+  --p1:#6FB3B6; --p2:#D9A845; --p3:#D18E82; --p4:#C08A5A; --p5:#8E9DE0; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 40px}
+.wrap{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:baseline;gap:10px}
+.logo h1{font-family:var(--display);font-weight:400;font-size:clamp(30px,5vw,46px);letter-spacing:.5px;margin:0;line-height:1}
+.logo h1 span{color:var(--gold)}
+.logo small{font-family:var(--cond);font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-size:13px}
+.meta{display:flex;gap:8px;flex-wrap:wrap}
+.pill{font-family:var(--cond);font-weight:600;font-size:14px;text-transform:uppercase;letter-spacing:.08em;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 12px;white-space:nowrap}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 14px;font-weight:600}
+button:hover{border-color:var(--brand)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+button.danger{color:var(--bad)}
+button.ghost{background:transparent}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%}
+textarea{min-height:220px;font-family:var(--cond);font-size:16px;line-height:1.35;resize:vertical}
+label{font-family:var(--cond);font-weight:600;text-transform:uppercase;letter-spacing:.08em;font-size:13px;color:var(--muted);display:block;margin-bottom:5px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.panel h2{font-family:var(--display);font-weight:400;font-size:24px;letter-spacing:.3px;margin:0 0 12px}
+.hint{color:var(--muted);font-size:14px;margin:6px 0 0;max-width:65ch}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row>*{flex:1 1 160px;min-width:0}
+
+/* setup */
+.setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media (max-width:860px){.setup{grid-template-columns:minmax(0,1fr)}}
+.stack{display:flex;flex-direction:column;gap:14px}
+.players-in{display:flex;flex-direction:column;gap:8px}
+.pin{display:flex;gap:8px;align-items:center}
+.pin .dot{width:14px;height:14px;border-radius:50%;flex:none}
+.pin button{flex:none;padding:8px 11px}
+.rules{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-width:65ch}
+.rules b{font-weight:700}
+.lenrow{display:flex;gap:10px;align-items:center}
+.lenrow input[type=range]{flex:1;padding:0;border:none;background:none;accent-color:var(--brand)}
+.lenrow input[type=number]{width:90px;flex:none}
+.lbl{font-family:var(--cond);font-weight:600;text-transform:uppercase;letter-spacing:.08em;font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+.grps{display:flex;flex-wrap:wrap;gap:6px}
+.grp{border-radius:999px;padding:7px 13px;font-size:15px;font-weight:600;background:var(--bg)}
+.grp small{font-weight:600;color:var(--muted);margin-left:2px}
+.grp.on{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.grp.on small{color:inherit;opacity:.8}
+.grps.subs{margin-top:8px;padding:8px 0 0 12px;border-left:3px solid var(--brand)}
+.grp.sub{font-size:14px;padding:5px 11px;background:transparent}
+.grp.sub.on{background:var(--surface-2);color:var(--ink);border-color:var(--brand)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+@media (max-width:480px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.card{min-height:64px;padding:9px 10px}.card .cn{font-size:15px}}
+.card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:11px 13px;background:var(--bg);min-height:72px;justify-content:space-between}
+.card .cn{font-family:var(--cond);font-weight:700;font-size:17px;line-height:1.15;overflow-wrap:anywhere}
+.card .cc{font-size:13px;color:var(--muted);font-weight:500}
+.card.on{border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold);background:var(--surface)}
+.chosen b{font-family:var(--cond);font-size:19px}
+.zone-note{font-family:var(--cond);font-weight:600;font-size:15px;color:var(--rose)}
+
+/* game */
+.game{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:900px){.game{grid-template-columns:minmax(0,1fr)}}
+.side{display:flex;flex-direction:column;gap:14px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
+@media (max-width:900px){.side{position:static}}
+.turn{border-radius:var(--r);padding:16px 18px;background:var(--brand);color:var(--brand-ink);display:flex;flex-direction:column;gap:4px}
+.turn .who{font-family:var(--display);font-size:clamp(30px,4vw,40px);line-height:1;letter-spacing:.4px}
+.turn .mode{font-family:var(--cond);font-weight:600;text-transform:uppercase;letter-spacing:.1em;font-size:14px}
+.turn.comeback{background:var(--rose)}
+.guess{display:flex;gap:8px}
+.guess input{font-size:20px;font-weight:600;padding:12px 14px}
+.guess button{flex:none;font-size:17px;padding:12px 18px}
+.feedback{min-height:24px;font-weight:600}
+.feedback .opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap}
+.ctl button{flex:1 1 auto}
+.scores{display:flex;flex-direction:column;gap:8px}
+.sc{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px 10px 0;overflow:hidden}
+.sc .bar{align-self:stretch;width:8px}
+.sc.active{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink) inset}
+.sc .nm{font-family:var(--cond);font-weight:700;font-size:22px;line-height:1.1;overflow-wrap:anywhere}
+.sc .st{display:flex;gap:6px;align-items:center;margin-top:3px;flex-wrap:wrap}
+.strike{width:16px;height:16px;border-radius:50%;border:2px solid var(--bad);display:inline-block}
+.strike.on{background:var(--bad)}
+.tag{font-family:var(--cond);font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding:2px 8px;border-radius:999px}
+.tag.out{background:var(--bad);color:var(--surface)}
+.tag.back{background:var(--good);color:var(--surface)}
+.sc .pts{font-family:var(--display);font-size:38px;line-height:1;font-variant-numeric:tabular-nums}
+.sc.isout .nm,.sc.isout .pts{opacity:.55}
+
+.board-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.board-h h2{margin:0}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted);align-items:center}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
+@media (max-width:480px){.board{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}}
+.tile{position:relative;min-height:64px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);padding:6px 8px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;font-weight:400;cursor:pointer;color:var(--ink)}
+.tile:hover{border-color:var(--brand)}
+.tile .n{font-family:var(--display);font-size:22px;line-height:1;font-variant-numeric:tabular-nums;color:var(--muted)}
+.tile .nm{font-family:var(--cond);font-weight:700;font-size:15px;line-height:1.1;overflow-wrap:anywhere}
+.tile .by{font-family:var(--cond);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.tile.zone{background:var(--zone);border-color:var(--zone-line)}
+.tile.rev{color:var(--surface);border-color:transparent}
+.tile.rev .n{color:inherit;opacity:.85}
+.tile.burn{background:var(--muted);color:var(--surface)}
+.tile.late{background:var(--surface);border-style:dashed}
+.tile.late .nm{color:var(--muted)}
+.tile.pop{animation:pop .5s ease-out}
+@keyframes pop{0%{transform:scale(.85)}60%{transform:scale(1.07)}100%{transform:scale(1)}}
+
+.log{max-height:220px;overflow:auto;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.log div{display:flex;gap:8px}
+.log time{color:var(--muted);font-family:var(--cond);font-weight:600;flex:none;width:28px}
+
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 24%);transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;
+  font-family:var(--display);font-size:clamp(46px,10vw,110px);line-height:1;color:var(--ink);text-shadow:0 4px 0 var(--bg),0 8px 24px rgba(0,0,0,.25);transition:all .25s ease-out;z-index:50;text-align:center;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast small{display:block;font-family:var(--cond);font-weight:700;font-size:clamp(18px,3vw,28px);letter-spacing:.08em;text-transform:uppercase}
+
+.modal-bg{position:fixed;inset:0;background:rgba(10,18,19,.55);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-left,0px));z-index:40}
+.modal{background:var(--surface);color:var(--ink);border-radius:var(--r);padding:20px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:12px;border:1px solid var(--line)}
+.modal h3{font-family:var(--display);font-weight:400;font-size:26px;margin:0}
+.modal .row button{flex:1 1 120px}
+
+.final{display:flex;flex-direction:column;gap:10px}
+.final .place{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line)}
+.final .place.win{background:var(--gold);color:var(--brand-ink);border-color:var(--gold)}
+.final .pos{font-family:var(--display);font-size:34px;line-height:1}
+.final .nm{font-family:var(--cond);font-weight:700;font-size:26px}
+.final .pts{font-family:var(--display);font-size:34px;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast" aria-live="polite"></div>
+
+<script>
+(function(){
+const PCOL=['--p1','--p2','--p3','--p4','--p5'];
+const SAMPLE={
+  id:'pl-top100',
+  name:'Premier League – flest mål gjennom tidene',
+  source:'MyFootballFacts (8. okt. 2026), topp 50 kontrollert mot NBC Sports (29. okt. 2026). Spillere med likt antall mål står i kildens rekkefølge.',
+  text:`Alan Shearer
+Harry Kane
+Wayne Rooney
+Mohamed Salah | Mo Salah
+Andy Cole | Andrew Cole
+Sergio Agüero | Kun Aguero
+Frank Lampard
+Thierry Henry
+Robbie Fowler
+Jermain Defoe
+Michael Owen
+Les Ferdinand
+Teddy Sheringham
+Jamie Vardy
+Robin van Persie | RVP, van Persie
+Son Heung-min | Son, Heung-min Son, Sonny
+Jimmy Floyd Hasselbaink | Hasselbaink
+Robbie Keane
+Nicolas Anelka
+Raheem Sterling
+Dwight Yorke
+Erling Haaland | Haaland
+Romelu Lukaku
+Steven Gerrard
+Ian Wright
+Sadio Mané
+Dion Dublin
+Emile Heskey
+Ryan Giggs
+Peter Crouch
+Paul Scholes
+Darren Bent
+Didier Drogba
+Cristiano Ronaldo | CR7
+Matt Le Tissier | Matthew Le Tissier, Le Tiss
+Emmanuel Adebayor
+Callum Wilson
+Yakubu | Yakubu Aiyegbeni, Yak
+Ruud van Nistelrooy | van Nistelrooy, RVN
+Dimitar Berbatov
+Chris Wood
+Kevin Phillips
+Mark Viduka
+Ollie Watkins
+Ole Gunnar Solskjær | Solskjaer, OGS
+James Beattie
+Danny Welbeck
+Olivier Giroud
+Marcus Rashford
+Kevin Davies
+Dennis Bergkamp
+Christian Benteke
+Eden Hazard
+Louis Saha
+Fernando Torres
+Carlos Tevez
+Chris Sutton
+Kevin Campbell
+Roberto Firmino
+Riyad Mahrez
+Craig Bellamy
+Theo Walcott
+Gary Speed
+Gabriel Jesus
+Tony Cottee
+Daniel Sturridge
+Dominic Calvert-Lewin | DCL
+Richarlison
+Bruno Fernandes
+Gabriel Agbonlahor | Agbonlahor
+Kevin De Bruyne | KDB, De Bruyne
+Danny Ings
+Chris Armstrong
+Brian Deane
+Eric Cantona
+Phil Foden
+Pierre-Emerick Aubameyang | Auba
+Kevin Nolan
+Luis Suárez
+Raúl Jiménez
+Michail Antonio
+Wilfried Zaha
+Duncan Ferguson
+Gylfi Sigurdsson | Gylfi
+Paolo Di Canio | Di Canio
+Jarrod Bowen
+Mark Hughes
+Alexander Isak
+Bukayo Saka
+Diogo Jota
+Anthony Martial
+Alexis Sánchez | Alexis
+Dean Holdsworth
+Robert Pires
+David Beckham
+Stan Collymore
+Yaya Touré
+David Silva
+Gianfranco Zola
+Niall Quinn`
+};
+const CLUB100={
+  id:'pl100-v2',
+  name:'Premier League – 100-målsklubben',
+  source:'Alle med 100+ PL-mål. MyFootballFacts (8. okt. 2026), kontrollert mot NBC Sports (29. okt. 2026).',
+  text:SAMPLE.text.split('\n').slice(0,35).join('\n')
+};
+const UCLGOALS={
+  id:'ucl-goals',
+  name:'Champions League – flest mål (1992–)',
+  source:'Kun Champions League-æraen fra 1992, uten kvalifisering. Plass 1–20: Opta (4. nov. 2026). Plass 21–46: Wikipedia, alle med 25+ mål. Plass 47–53: alle med 24 mål (TopScorers.Club, data fra ca. 2024), i tilfeldig rekkefølge. Aktive spillere langt ned på lista kan ha scoret mer siden. Jean-Pierre Papin er utelatt fordi kildene blander inn hans Europacup-mål.',
+  text:`Cristiano Ronaldo | CR7, Ronaldo
+Lionel Messi | Leo Messi
+Robert Lewandowski | Lewa
+Karim Benzema
+Kylian Mbappé
+Raúl | Raul Gonzalez
+Erling Haaland
+Harry Kane
+Thomas Müller
+Ruud van Nistelrooy | van Nistelrooy, RVN
+Thierry Henry
+Mohamed Salah | Mo Salah
+Andriy Shevchenko | Sheva
+Zlatan Ibrahimović | Zlatan
+Filippo Inzaghi | Pippo Inzaghi
+Didier Drogba
+Antoine Griezmann
+Neymar | Neymar Jr
+Alessandro Del Piero | Del Piero
+Sergio Agüero | Kun Aguero
+Edinson Cavani
+Vinícius Júnior | Vinicius, Vini, Vini Jr
+Fernando Morientes
+Ousmane Dembélé
+Arjen Robben
+Samuel Eto'o | Eto'o, Etoo
+Wayne Rooney
+Kaká
+David Trezeguet
+Roy Makaay
+Patrick Kluivert
+Edin Džeko | Dzeko
+Álvaro Morata
+Ryan Giggs
+Gabriel Jesus
+Sadio Mané
+Lautaro Martínez | Lautaro
+Rivaldo
+Luis Suárez
+Raheem Sterling
+Mario Gómez
+Julián Álvarez | Julian Alvarez
+Rodrygo
+Mário Jardel | Jardel
+Robin van Persie | RVP, van Persie
+Hernán Crespo
+Paul Scholes
+Luís Figo
+Gonzalo Higuaín | Higuain, Pipita
+Marco Reus
+Giovane Élber | Elber
+Olivier Giroud
+Marco Simone`
+};
+const UCLAST={
+  id:'ucl-assists',
+  name:'Champions League – flest målgivende siden 2014/15',
+  source:'StatMuse (data fra 2014/15, hentet 7. nov. 2026). Assist før 2014/15 teller ikke. Likt antall står i kildens rekkefølge.',
+  text:`Kevin De Bruyne | KDB, De Bruyne
+Neymar | Neymar Jr
+Vinícius Júnior | Vinicius, Vini, Vini Jr
+Kylian Mbappé
+Joshua Kimmich
+Ángel Di María | Di Maria
+Lionel Messi | Leo Messi
+Ousmane Dembélé
+Cristiano Ronaldo | CR7, Ronaldo
+Achraf Hakimi
+Luis Suárez
+Mohamed Salah | Mo Salah
+Raheem Sterling
+Antoine Griezmann
+Thomas Müller
+Leroy Sané
+Dani Carvajal
+Phil Foden
+Harry Kane
+Riyad Mahrez
+Luka Modrić
+Raphinha
+Serge Gnabry
+İlkay Gündoğan | Gundogan, Ilkay
+Toni Kroos`
+};
+const EUROCLUBS={
+  id:'euro-titles',
+  name:'Klubber – flest europeiske titler',
+  source:'Europacupen/Champions League + UEFA-cupen/Europa League + Cupvinnercupen + Conference League, til og med 2025/26. Wikipedia: List of UEFA club competition winners; Conference League 2026: Crystal Palace. Super Cup, Intertoto og Messebyer-cupen teller ikke. Likt antall titler: flest CL, så EL, så Cupvinnercup, så alfabetisk.',
+  text:`Real Madrid | Real Madrid CF
+Milan | AC Milan
+Liverpool
+Barcelona | Barca, Barça
+Bayern München | Bayern Munich, Bayern
+Chelsea
+Sevilla
+Ajax
+Inter | Inter Milan, Internazionale
+Juventus | Juve
+Manchester United | Man United, Man Utd
+Porto | FC Porto
+Atlético Madrid | Atletico, Atleti
+Tottenham Hotspur | Tottenham, Spurs
+Paris Saint-Germain | PSG
+Feyenoord
+Parma
+Anderlecht
+Benfica
+Nottingham Forest | Forest
+Aston Villa | Villa
+PSV Eindhoven | PSV
+Borussia Dortmund | Dortmund, BVB
+Hamburger SV | Hamburg, HSV
+Manchester City | Man City
+Borussia Mönchengladbach | Gladbach, Monchengladbach
+Eintracht Frankfurt | Frankfurt
+IFK Göteborg | Göteborg, Goteborg
+Valencia
+Dynamo Kyiv | Dynamo Kiev, Dinamo Kyiv
+West Ham United | West Ham
+Celtic
+Marseille | Olympique Marseille, OM
+Røde Stjerne | Red Star Belgrade, Crvena Zvezda
+Steaua București | Steaua, FCSB
+Atalanta
+Bayer Leverkusen | Leverkusen
+CSKA Moskva | CSKA Moscow, CSKA
+Galatasaray
+Ipswich Town | Ipswich
+Napoli
+Schalke 04 | Schalke
+Shakhtar Donetsk | Shakhtar
+Villarreal
+Zenit St. Petersburg | Zenit
+1. FC Magdeburg | Magdeburg
+Aberdeen
+Arsenal
+Dinamo Tbilisi
+Everton
+Fiorentina
+Lazio
+Mechelen | KV Mechelen
+Rangers | Glasgow Rangers
+Real Zaragoza | Zaragoza
+Sampdoria
+Slovan Bratislava | Slovan
+Sporting CP | Sporting, Sporting Lisboa
+Werder Bremen | Werder
+Crystal Palace | Palace
+Olympiakos | Olympiacos
+Roma | AS Roma`
+};
+const PLAST={
+  id:'pl-assists',
+  name:'Premier League – flest målgivende gjennom tidene',
+  source:'NBC Sports (29. okt. 2026). Likt antall står i kildens rekkefølge.',
+  text:`Ryan Giggs
+Kevin De Bruyne | KDB, De Bruyne
+Cesc Fàbregas | Fabregas, Cesc
+Wayne Rooney
+Frank Lampard
+Dennis Bergkamp
+Mohamed Salah | Mo Salah
+David Silva
+Steven Gerrard
+James Milner
+David Beckham
+Christian Eriksen
+Teddy Sheringham
+Thierry Henry
+Ashley Young
+Andy Cole | Andrew Cole
+Bruno Fernandes
+Son Heung-min | Son, Heung-min Son, Sonny
+Darren Anderton
+Raheem Sterling
+Gareth Barry
+Alan Shearer
+Trent Alexander-Arnold | Trent, TAA
+Matt Le Tissier | Le Tiss
+Nolberto Solano
+Andy Robertson | Robbo
+Riyad Mahrez
+Stewart Downing
+Steve McManaman | Macca
+Peter Crouch
+Jimmy Floyd Hasselbaink | Hasselbaink
+Jordan Henderson
+Eric Cantona
+Theo Walcott
+Kevin Davies
+Didier Drogba
+Damien Duff
+Steed Malbranque
+Danny Murphy
+Paul Scholes
+Eden Hazard
+Juan Mata
+Mesut Özil
+Leighton Baines
+Emile Heskey
+Robin van Persie | RVP, van Persie
+Pascal Gross
+Roberto Firmino
+Nick Barmby
+Aaron Lennon
+Gylfi Sigurdsson | Gylfi
+Dwight Yorke
+Bernardo Silva
+Bukayo Saka`
+};
+const NORCAPS={
+  id:'nor-caps',
+  name:"Norge – flest landskamper (herrer)",
+  source:"Wikipedia: List of Norway international footballers (12. juli 2026). Aktive spillere kan ha fått flere kamper i høst. Likt antall står i kildens rekkefølge.",
+  text:`John Arne Riise
+Thorbjørn Svenssen
+Henning Berg
+Erik Thorstvedt
+John Carew
+Brede Hangeland
+Øyvind Leonhardsen
+Kjetil Rekdal
+Morten Gamst Pedersen | MGP
+Steffen Iversen
+Erik Mykland | Myggen
+Svein Grøndalen
+Alexander Sørloth
+Tore André Flo
+Ørjan Nyland
+Stig Inge Bjørnebye
+Martin Ødegaard
+Rune Jarstein
+Jan Åge Fjørtoft
+Sander Berge
+Ole Gunnar Solskjær | Solskjaer, OGS
+Terje Kojedal
+Jahn Ivar Jakobsen | Mini, Mini Jakobsen
+Gunnar Thoresen
+Gunnar Halle
+André Bergdølmo
+Olav Nilsen
+Ronny Johnsen
+Joshua King
+Roar Johansen
+Rune Bratseth
+Tarik Elyounoussi
+Harry Boye Karlsen
+Ståle Solbakken
+Markus Henriksen
+Kristoffer Ajer
+Thomas Myhre
+Gøran Sørloth
+Stefan Johansen
+Mohamed Elyounoussi | Moi Elyounoussi
+Erling Haaland
+Arne Bakker
+Arne Larsen Økland
+Per Egil Ahlsen
+Christian Grindheim
+Jostein Flo
+Asbjørn Hansen
+Vidar Riseth
+Daniel Braaten
+Håvard Nordtveit
+Reidar Kvammen
+Åge Hareide
+Hallvar Thoresen
+Frode Grodås
+Lars Bohinen
+Tom Høgli
+Omar Elabdellaoui
+Patrick Berg
+Henry Johansen | Tippen, Tippen Johansen
+Tor Egil Johansen
+Finn Thorsen
+Nils Eriksen
+Tom Lund
+Julian Ryerson
+Gunnar Andersen
+Vidar Davidsen
+Petter Rudi
+Jørgen Juve
+Odd Iversen
+Tore Pedersen
+Harald Hennum
+Harald Berg
+Trygve Bornø
+Martin Andresen
+Per Ciljan Skjelbred
+Leo Østigård | Leo Skiri Østigård
+Sigbjørn Slinning
+Roar Strand
+Per Skou
+Pål Jacobsen
+Arne Legernes
+Sverre Andersen
+Arne Pedersen
+Christer Basma
+Claus Lundekvam
+Jan Gunnar Solli
+Erik Johansen
+Trond Pedersen
+Erik Solér
+Tom Sundby
+Ruben Yttergård Jenssen
+Birger Meling
+Harald Sunde
+Kristian Thorstvedt
+Svein Kvia
+Anders Giske
+Bent Skammelsrud
+Trond Andersen
+Sigurd Rushfeldt
+Thorstein Helstad`
+};
+const F1WINS={
+  id:'f1-wins',
+  name:"F1 – flest Grand Prix-seire",
+  source:"Crash.net etter Singapore GP 2026, oppdatert med USA GP (Antonelli) og Mexico GP (Verstappen) 2026. Alle førere med minst én seier. Likt antall: kildens rekkefølge, eldst først blant dem med én seier.",
+  text:`Lewis Hamilton
+Michael Schumacher
+Max Verstappen
+Sebastian Vettel
+Alain Prost
+Ayrton Senna
+Fernando Alonso
+Nigel Mansell
+Jackie Stewart
+Jim Clark
+Niki Lauda
+Juan Manuel Fangio
+Nelson Piquet
+Nico Rosberg
+Damon Hill
+Kimi Räikkönen | Raikkonen, Iceman
+Mika Häkkinen | Hakkinen
+Stirling Moss
+Jenson Button
+Graham Hill
+Jack Brabham
+Emerson Fittipaldi
+Alberto Ascari
+David Coulthard
+Lando Norris
+Mario Andretti
+Carlos Reutemann
+Alan Jones
+Jacques Villeneuve
+Felipe Massa
+Rubens Barrichello
+James Hunt
+Ronnie Peterson
+Jody Scheckter
+Gerhard Berger
+Valtteri Bottas
+Mark Webber
+Oscar Piastri
+Charles Leclerc
+Andrea Kimi Antonelli | Kimi Antonelli, Antonelli
+Jacky Ickx
+Denny Hulme
+Daniel Ricciardo
+George Russell
+René Arnoux
+Juan Pablo Montoya
+Tony Brooks
+John Surtees
+Jochen Rindt
+Gilles Villeneuve
+Jacques Laffite
+Riccardo Patrese
+Ralf Schumacher
+Sergio Pérez | Checo
+Giuseppe Farina | Nino Farina
+Clay Regazzoni
+John Watson
+Michele Alboreto
+Keke Rosberg
+Dan Gurney
+Bruce McLaren
+Eddie Irvine
+Carlos Sainz | Carlos Sainz Jr, Sainz Jr
+Mike Hawthorn
+Peter Collins
+Phil Hill
+Didier Pironi
+Thierry Boutsen
+Heinz-Harald Frentzen
+Johnny Herbert
+Giancarlo Fisichella | Fisico
+Bill Vukovich
+José Froilán González | Froilan Gonzalez
+Maurice Trintignant
+Wolfgang von Trips
+Pedro Rodríguez
+Jo Siffert
+Peter Revson
+Patrick Depailler
+Jean-Pierre Jabouille
+Patrick Tambay
+Elio de Angelis
+Johnnie Parsons
+Lee Wallard
+Luigi Fagioli
+Piero Taruffi
+Troy Ruttman
+Bob Sweikert
+Luigi Musso
+Pat Flaherty
+Sam Hanks
+Jimmy Bryan
+Rodger Ward
+Jo Bonnier
+Jim Rathmann
+Giancarlo Baghetti
+Innes Ireland
+Lorenzo Bandini
+Richie Ginther
+Ludovico Scarfiotti
+Peter Gethin
+François Cevert
+Jean-Pierre Beltoise
+José Carlos Pace | Carlos Pace
+Jochen Mass
+Vittorio Brambilla
+Gunnar Nilsson
+Alessandro Nannini
+Jean Alesi
+Olivier Panis
+Jarno Trulli
+Robert Kubica
+Heikki Kovalainen
+Pastor Maldonado
+Pierre Gasly
+Esteban Ocon`
+};
+const BDO26={
+  id:'bdo-2026',
+  name:"Ballon d'Or 2026 – topp 30",
+  source:"Offisiell rangering, okt. 2026 (All Football, Depor). Saliba og Mané delte 29. plass.",
+  text:`Harry Kane
+Kylian Mbappé
+Lamine Yamal | Yamal
+Rodri
+Lionel Messi | Leo Messi
+Khvicha Kvaratskhelia | Kvara
+Ousmane Dembélé
+Erling Haaland
+Michael Olise
+Fabián Ruiz
+Jude Bellingham
+Pau Cubarsí
+Achraf Hakimi
+Vitinha
+Declan Rice
+Ferran Torres
+Vinícius Júnior | Vinicius, Vini, Vini Jr
+Marc Cucurella
+João Neves
+Willian Pacho
+Gabriel Magalhães | Gabriel
+Lautaro Martínez | Lautaro
+Nuno Mendes
+Luis Díaz
+Marquinhos
+Dayot Upamecano
+Bruno Fernandes
+Julián Quiñones
+William Saliba
+Sadio Mané`
+};
+const BDO25={
+  id:'bdo-2025',
+  name:"Ballon d'Or 2025 – topp 30",
+  source:"Offisiell rangering, sept. 2025 (Foot Africa, 90min).",
+  text:`Ousmane Dembélé
+Lamine Yamal | Yamal
+Vitinha
+Mohamed Salah | Mo Salah
+Raphinha
+Achraf Hakimi
+Kylian Mbappé
+Cole Palmer
+Gianluigi Donnarumma
+Nuno Mendes
+Pedri
+Khvicha Kvaratskhelia | Kvara
+Harry Kane
+Désiré Doué
+Viktor Gyökeres
+Vinícius Júnior | Vinicius, Vini, Vini Jr
+Robert Lewandowski | Lewa
+Scott McTominay
+João Neves
+Lautaro Martínez | Lautaro
+Serhou Guirassy
+Alexis Mac Allister
+Jude Bellingham
+Fabián Ruiz
+Denzel Dumfries
+Erling Haaland
+Declan Rice
+Virgil van Dijk | VVD
+Florian Wirtz
+Michael Olise`
+};
+const BDO24={
+  id:'bdo-2024',
+  name:"Ballon d'Or 2024 – topp 30",
+  source:"Offisiell rangering, okt. 2024 (Sportskeeda, FourFourTwo). Dovbyk og Hummels delte 29. plass.",
+  text:`Rodri
+Vinícius Júnior | Vinicius, Vini, Vini Jr
+Jude Bellingham
+Dani Carvajal
+Erling Haaland
+Kylian Mbappé
+Lautaro Martínez | Lautaro
+Lamine Yamal | Yamal
+Toni Kroos
+Harry Kane
+Phil Foden
+Florian Wirtz
+Dani Olmo
+Ademola Lookman
+Nico Williams
+Granit Xhaka
+Federico Valverde | Fede Valverde
+Emiliano Martínez | Dibu, Emi Martinez
+Martin Ødegaard
+Hakan Çalhanoğlu | Calhanoglu
+Bukayo Saka
+Antonio Rüdiger
+Rúben Dias
+William Saliba
+Cole Palmer
+Declan Rice
+Vitinha
+Alejandro Grimaldo | Alex Grimaldo
+Artem Dovbyk
+Mats Hummels`
+};
+const BDO23={
+  id:'bdo-2023',
+  name:"Ballon d'Or 2023 – topp 30",
+  source:"Offisiell rangering, okt. 2023 (FootballTransfers). Kolo Muani og Ødegaard delte 28. plass.",
+  text:`Lionel Messi | Leo Messi
+Erling Haaland
+Kylian Mbappé
+Kevin De Bruyne | KDB, De Bruyne
+Rodri
+Vinícius Júnior | Vinicius, Vini, Vini Jr
+Julián Álvarez | Julian Alvarez
+Victor Osimhen
+Bernardo Silva
+Luka Modrić
+Mohamed Salah | Mo Salah
+Robert Lewandowski | Lewa
+Yassine Bounou | Bono
+İlkay Gündoğan | Gundogan, Ilkay
+Emiliano Martínez | Dibu, Emi Martinez
+Karim Benzema
+Khvicha Kvaratskhelia | Kvara
+Jude Bellingham
+Harry Kane
+Lautaro Martínez | Lautaro
+Antoine Griezmann
+Kim Min-jae
+André Onana
+Bukayo Saka
+Joško Gvardiol
+Jamal Musiala
+Nicolò Barella
+Randal Kolo Muani
+Martin Ødegaard
+Rúben Dias`
+};
+const F1WINS10={
+  id:'f1-wins-2010',
+  name:'F1 – flest Grand Prix-seire siden 2010',
+  source:"Seire fra og med 2010-sesongen til og med Mexico GP 2026, regnet ut fra førernes sesongtall (Crash.net, Lights Out Blog). Alle 20 førere som har vunnet i perioden. Likt antall: Leclerc, Piastri og Antonelli 9; Button, Ricciardo og Russell 8.",
+  text:`Lewis Hamilton
+Max Verstappen
+Sebastian Vettel
+Nico Rosberg
+Lando Norris
+Fernando Alonso
+Valtteri Bottas
+Charles Leclerc
+Oscar Piastri
+Andrea Kimi Antonelli | Kimi Antonelli, Antonelli
+Jenson Button
+Daniel Ricciardo
+George Russell
+Mark Webber
+Sergio Pérez | Checo
+Carlos Sainz | Carlos Sainz Jr, Sainz Jr
+Kimi Räikkönen | Raikkonen, Iceman
+Pastor Maldonado
+Pierre Gasly
+Esteban Ocon`
+};
+const PLPENS={
+  id:'pl-pens',
+  name:"Premier League – flest straffemål",
+  source:"Statbunker (hentet 7. nov. 2026, oppdateres etter hver kamp). Spillere med like mange straffemål deler plass og poeng.",
+  ranks:[1, 2, 3, 4, 5, 6, 7, 7, 7, 10, 11, 11, 13, 13, 15, 16, 16, 18, 19, 19, 19, 19, 19, 19, 19, 19, 19, 28, 28, 28, 31, 31, 31, 31, 31, 36, 36, 36, 36, 36, 36, 42, 42, 42, 42, 46, 46, 46, 46, 46],
+  text:`Alan Shearer
+Frank Lampard
+Mohamed Salah | Mo Salah
+Harry Kane
+Steven Gerrard
+Mark Noble
+Sergio Agüero | Kun Aguero
+Jamie Vardy
+Bruno Fernandes
+Matt Le Tissier | Le Tiss
+Thierry Henry
+Wayne Rooney
+Luka Milivojević | Milivojevic
+David Unsworth
+Teddy Sheringham
+Leighton Baines
+Erling Haaland
+Jorginho
+Gareth Barry
+Ruud van Nistelrooy | van Nistelrooy, RVN
+Yakubu | Yakubu Aiyegbeni, Yak
+James Milner
+Danny Murphy
+Gary McAllister
+Peter Beardsley
+Cole Palmer
+Troy Deeney
+Eden Hazard
+Darren Bent
+Mikel Arteta
+Robbie Keane
+Robbie Fowler
+Ian Wright
+Callum Wilson
+James Beattie
+Raúl Jiménez
+Cristiano Ronaldo | CR7
+Julian Dicks
+James Ward-Prowse | JWP
+Robin van Persie | RVP, van Persie
+Jermain Defoe
+Paolo Di Canio | Di Canio
+Jimmy Floyd Hasselbaink | Hasselbaink
+Eric Cantona
+Michael Owen
+Riyad Mahrez
+Joshua King
+Carlos Tevez
+Benni McCarthy
+Bukayo Saka`
+};
+const PLREDS={
+  id:'pl-reds',
+  name:"Premier League – flest røde kort",
+  source:"Statbunker (hentet 7. nov. 2026). Teller både direkte rødt og to gule. Spillere med like mange røde kort deler plass og poeng.",
+  ranks:[1, 1, 1, 4, 4, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 43, 43, 43, 43, 43, 43, 43, 43],
+  text:`Duncan Ferguson
+Richard Dunne
+Patrick Vieira
+Lee Cattermole
+Roy Keane
+Franck Queudrue
+John Hartson
+Alan Smith
+Steven Gerrard
+Younes Kaboul
+Paul Konchesky
+Nicky Butt
+Andy Cole | Andrew Cole
+Joey Barton
+Nemanja Vidić | Vidic
+Gareth Barry
+Vinnie Jones
+Martin Keown
+John Terry
+George Boateng
+Tom Huddlestone
+Dennis Wise
+Laurent Koscielny
+David Batty
+Carlton Palmer
+Jason Wilcox
+Nikos Dabizas
+Ryan Shawcross
+Francis Benali
+Frank Leboeuf
+Scott Parker
+Lewis Dunk
+Mark Noble
+Steve Lomas
+Frank Sinclair
+Wes Brown
+Ugo Ehiogu
+Tugay Kerimoğlu | Tugay
+Luís Boa Morte | Boa Morte
+Don Hutchison
+Lee Bowyer
+Jonjo Shelvey
+Dion Dublin
+Kevin Nolan
+Tim Sherwood
+Damien Johnson
+Tony Adams
+Ashley Young
+David Luiz
+Christian Benteke`
+};
+const PLYEL={
+  id:'pl-yellows',
+  name:"Premier League – flest gule kort",
+  source:"StatMuse (hentet 7. nov. 2026). Kildene er litt uenige om tallene (BeSoccer har Barry på 124, StatMuse 129). Spillere med like mange gule kort deler plass og poeng.",
+  ranks:[1, 2, 3, 3, 3, 6, 7, 7, 9, 9, 11, 12, 13, 14, 14, 16, 17, 18, 19, 19, 21, 22, 22, 24, 24],
+  text:`Gareth Barry
+Wayne Rooney
+Kevin Davies
+Lee Bowyer
+Paul Scholes
+Scott Parker
+Ashley Young
+Lee Cattermole
+George Boateng
+Robbie Savage
+Mark Noble
+Kevin Nolan
+Phil Bardsley
+James Milner
+Phil Neville
+Nicky Butt
+Joey Barton
+Gavin McCann
+Patrick Vieira
+Richard Dunne
+John Terry
+James Tarkowski
+Paul Ince
+Luke Shaw
+Cesc Fàbregas | Fabregas, Cesc`
+};
+const LALIGA={
+  id:'laliga-goals',
+  name:'La Liga – flest mål gjennom tidene',
+  source:"Wikipedia: List of La Liga top scorers (til og med 2025/26, Oyarzabal oppdatert 3. sept. 2026). Alle med 100+ La Liga-mål. Spillere med like mange mål deler plass og poeng.",
+  ranks:[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 13, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 28, 28, 31, 32, 33, 33, 33, 36, 37, 38, 38, 38, 41, 41, 41, 44, 45, 46, 47, 48, 48, 50, 50, 52, 52, 54, 55, 55, 57, 57, 59, 59, 61, 61, 61, 64, 65, 65, 67, 67, 67, 67, 67, 72, 72, 72, 75, 76, 76, 78, 78, 78, 81, 81, 83, 83],
+  text:`Lionel Messi | Leo Messi
+Cristiano Ronaldo | CR7
+Telmo Zarra | Zarra
+Karim Benzema
+Hugo Sánchez
+Raúl | Raul Gonzalez
+Alfredo Di Stéfano | Di Stefano
+César | César Rodríguez
+Quini
+Pahiño
+Antoine Griezmann
+Mundo | Edmundo Suárez
+David Villa
+Santillana
+Guillermo Gorostiza | Gorostiza
+Juan Arza
+Luis Suárez
+Iago Aspas
+Samuel Eto'o | Etoo
+Luis Aragonés
+Aritz Aduriz
+Ferenc Puskás
+Julio Salinas
+Adrián Escudero
+Dani | Dani Ruiz-Bazán
+Raúl Tamudo | Tamudo
+Silvestre Igoa
+Manuel Badenes
+Juan Araujo
+José Mari Bakero | Bakero
+László Kubala | Kubala
+José Luis Panizo
+Jesús María Satrústegui | Satrustegui
+Gerard Moreno
+Ismael Urzaiz
+Joaquín Murillo
+Fernando Ansola
+Lyuboslav Penev
+Roberto Soldado
+Paco Gento | Gento
+Diego Forlán
+Eneko Arieta
+Álvaro Negredo
+Paco Campos
+Mario Kempes
+Epi Fernández | Epi
+Fernando Morientes
+Emilio Butragueño | Butragueño, El Buitre
+Pirri
+Herrerita
+Amancio | Amancio Amaro
+Ronaldo Nazário | R9, Ronaldo Nazario
+Agustín Gaínza
+Cristhian Stuani
+Waldo | Waldo Machado
+Marañón | Rafael Marañón
+José Juncosa
+Davor Šuker
+Roberto López Ufarte
+Raúl García
+Carlos Muñoz
+Pedro Uralde
+José Ángel Ziganda | Ziganda
+José Eulogio Gárate | Gárate
+Bata
+Fernando Gómez
+Mariano Martín
+Gonzalo Higuaín | Higuain, Pipita
+Rivaldo
+Pichi Alonso
+José Luis Artetxe
+Isidro Lángara | Langara
+Meho Kodro
+Fernando Hierro
+Hermidita
+Cayetano Ré
+Luis Enrique
+Guillermo Campanal
+Fernando Torres
+Manuel Sarabia
+Victorio Unamuno
+Julen Guerrero
+Roy Makaay
+Mikel Oyarzabal`
+};
+const PLDUELS={
+  id:'pl-duels',
+  name:'Premier League – flest vunne dueller',
+  source:"premierleague.com, All Seasons (hentet 7. nov. 2026). Dueller er bare registrert fra 2006/07, så spillere fra 90-tallet mangler. Spillere med like mange vunne dueller deler plass og poeng.",
+  ranks:[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 21, 23, 24, 25, 26, 27, 27, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 68, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 94, 96, 97, 98, 99, 100],
+  text:`Peter Crouch
+Gareth Barry
+James Milner
+Christian Benteke
+Kevin Davies
+James Tarkowski
+Wilfried Zaha
+Sylvain Distin
+Glen Johnson
+Gary Cahill
+Ashley Young
+Jordan Ayew
+Virgil van Dijk | VVD
+Kyle Walker
+Marouane Fellaini
+Scott Parker
+Phil Jagielka
+Steven Gerrard
+Raheem Sterling
+Mikel Arteta
+Andy Carroll
+Gaël Clichy
+Leighton Baines
+Patrice Evra
+Jonny Evans
+Eden Hazard
+Richard Dunne
+Pablo Zabaleta
+Cesc Fàbregas | Fabregas, Cesc
+César Azpilicueta | Azpi
+John Terry
+Joel Ward
+Lucas Leiva
+Cheikhou Kouyaté
+Wayne Rooney
+Steed Malbranque
+Dominic Calvert-Lewin | DCL
+Antonio Valencia
+Mark Noble
+Wilfred Ndidi
+Séamus Coleman
+Leon Osman
+Harry Kane
+Idrissa Gueye | Gana Gueye
+Harry Maguire
+Ashley Cole
+Mohamed Diamé
+Richarlison
+Ryan Shawcross
+Joey Barton
+Sadio Mané
+Mousa Dembélé
+Michail Antonio
+Michael Carrick
+Ben Mee
+Adama Traoré
+Michael Keane
+Robert Huth
+Bacary Sagna
+Michael Dawson
+James Tomkins
+James McArthur
+Craig Dawson
+Fernandinho
+Frank Lampard
+John O'Shea
+Branislav Ivanović | Ivanovic
+Jack Cork
+Shaun Wright-Phillips | SWP
+Shane Long
+Phil Bardsley
+Aaron Lennon
+Ben Davies
+Jordan Henderson
+Declan Rice
+Tomáš Souček | Soucek
+Luís Boa Morte | Boa Morte
+Luke Young
+Luke Shaw
+Joelinton
+Morten Gamst Pedersen | Morten Pedersen, MGP
+James Collins
+Ross Barkley
+Nemanja Vidić | Vidic
+Riyad Mahrez
+Andros Townsend
+Nemanja Matić | Matic
+Cristiano Ronaldo | CR7, Ronaldo
+Tim Cahill
+John McGinn
+Kolo Touré
+Oriol Romeu
+Charles N'Zogbia | Nzogbia
+Kenwyne Jones
+Laurent Koscielny
+Moussa Sissoko
+Brede Hangeland
+Jan Vertonghen
+Troy Deeney
+Dan Burn`
+};
+const AREA={
+  id:'country-area',
+  name:"Land – størst areal",
+  source:"Wikipedia: List of countries and dependencies by area (totalareal, bare selvstendige stater). Største land er plass 1 og gir 1 poeng. Engelske navn godtas også.",
+  text:`Russland | Russia
+Canada | Kanada
+Kina | China
+USA | United States, Amerika, US
+Brasil | Brazil
+Australia
+India
+Argentina
+Kasakhstan | Kazakhstan
+Algerie | Algeria
+DR Kongo | Den demokratiske republikken Kongo, Kongo-Kinshasa, Democratic Republic of the Congo, DRC
+Saudi-Arabia | Saudi Arabia
+Mexico | Mexiko
+Indonesia
+Sudan
+Libya
+Iran
+Mongolia
+Peru
+Tsjad | Chad, Tchad
+Niger
+Angola
+Mali
+Sør-Afrika | South Africa
+Colombia
+Etiopia | Ethiopia
+Bolivia
+Mauritania
+Egypt
+Tanzania
+Nigeria
+Venezuela
+Pakistan
+Namibia
+Mosambik | Mozambique
+Tyrkia | Turkey, Türkiye
+Chile
+Zambia
+Myanmar | Burma
+Afghanistan
+Sør-Sudan | South Sudan
+Frankrike | France
+Somalia
+Den sentralafrikanske republikk | Sentralafrikanske republikk, Central African Republic, CAR
+Ukraina | Ukraine
+Madagaskar | Madagascar
+Botswana
+Kenya
+Thailand
+Spania | Spain
+Turkmenistan
+Kamerun | Cameroon
+Papua Ny-Guinea | Papua New Guinea, PNG
+Jemen | Yemen
+Sverige | Sweden
+Usbekistan | Uzbekistan
+Marokko | Morocco
+Irak | Iraq
+Paraguay
+Zimbabwe
+Norge | Norway
+Japan
+Tyskland | Germany
+Republikken Kongo | Kongo-Brazzaville, Kongo, Republic of the Congo
+Finland
+Vietnam
+Malaysia
+Elfenbenskysten | Ivory Coast, Côte d'Ivoire
+Polen | Poland
+Oman
+Italia | Italy
+Filippinene | Philippines, Filippinane
+Ecuador
+Burkina Faso
+New Zealand
+Gabon
+Guinea
+Storbritannia | United Kingdom, UK, England
+Uganda
+Ghana
+Romania
+Laos
+Guyana
+Belarus | Hviterussland
+Kirgisistan | Kyrgyzstan
+Senegal
+Syria
+Kambodsja | Cambodia
+Uruguay
+Surinam | Suriname
+Tunisia
+Bangladesh
+Nepal
+Tadsjikistan | Tajikistan
+Hellas | Greece
+Nicaragua
+Nord-Korea | North Korea
+Malawi
+Eritrea
+Benin`
+};
+const POP={
+  id:'country-pop',
+  name:"Land – flest innbyggere",
+  source:"Worldometers, tall for 2026 (FN-baserte anslag). Taiwan er med. Flest innbyggere er plass 1 og gir 1 poeng, så de minste landene gir flest poeng. Engelske navn godtas også.",
+  text:`India
+Kina | China
+USA | United States, Amerika, US
+Indonesia
+Pakistan
+Nigeria
+Brasil | Brazil
+Bangladesh
+Russland | Russia
+Etiopia | Ethiopia
+Mexico | Mexiko
+Japan
+Egypt
+Filippinene | Philippines, Filippinane
+DR Kongo | Den demokratiske republikken Kongo, Kongo-Kinshasa, Democratic Republic of the Congo, DRC
+Vietnam
+Iran
+Tyrkia | Turkey, Türkiye
+Tyskland | Germany
+Tanzania
+Thailand
+Storbritannia | United Kingdom, UK, England
+Frankrike | France
+Sør-Afrika | South Africa
+Italia | Italy
+Kenya
+Myanmar | Burma
+Colombia
+Sudan
+Uganda
+Sør-Korea | South Korea, Korea
+Algerie | Algeria
+Irak | Iraq
+Spania | Spain
+Argentina
+Afghanistan
+Jemen | Yemen
+Canada | Kanada
+Angola
+Ukraina | Ukraine
+Marokko | Morocco
+Polen | Poland
+Usbekistan | Uzbekistan
+Mosambik | Mozambique
+Malaysia
+Ghana
+Saudi-Arabia | Saudi Arabia
+Peru
+Madagaskar | Madagascar
+Elfenbenskysten | Ivory Coast, Côte d'Ivoire
+Kamerun | Cameroon
+Nepal
+Niger
+Venezuela
+Australia
+Nord-Korea | North Korea
+Syria
+Mali
+Burkina Faso
+Sri Lanka
+Taiwan
+Malawi
+Zambia
+Tsjad | Chad, Tchad
+Kasakhstan | Kazakhstan
+Somalia
+Chile
+Senegal
+Guatemala
+Romania
+Nederland | Netherlands, Holland
+Ecuador
+Kambodsja | Cambodia
+Zimbabwe
+Guinea
+Benin
+Rwanda
+Burundi
+Bolivia
+Sør-Sudan | South Sudan
+Tunisia
+Haiti
+Belgia | Belgium
+Den dominikanske republikk | Dominikanske republikk, Dominican Republic
+Jordan
+De forente arabiske emirater | Forente arabiske emirater, UAE, Emiratene
+Honduras
+Tadsjikistan | Tajikistan
+Papua Ny-Guinea | Papua New Guinea, PNG
+Cuba
+Sverige | Sweden
+Tsjekkia | Czech Republic, Czechia
+Aserbajdsjan | Azerbaijan
+Portugal
+Togo
+Hellas | Greece
+Israel
+Ungarn | Hungary
+Østerrike | Austria
+Sveits | Switzerland`
+};
+const GDP={
+  id:'country-gdp',
+  name:"Land – størst BNP",
+  source:"IMF-anslag for 2026, nominelt BNP i US-dollar (via Wikipedia). Bare selvstendige stater; Taiwan, Kosovo, Syria og Cuba er ikke med. Sri Lanka bruker 2024-tall.",
+  text:`USA | United States, Amerika, US
+Kina | China
+Tyskland | Germany
+Japan
+Storbritannia | United Kingdom, UK, England
+India
+Frankrike | France
+Italia | Italy
+Russland | Russia
+Brasil | Brazil
+Canada | Kanada
+Australia
+Mexico | Mexiko
+Spania | Spain
+Sør-Korea | South Korea, Korea
+Tyrkia | Turkey, Türkiye
+Indonesia
+Nederland | Netherlands, Holland
+Saudi-Arabia | Saudi Arabia
+Sveits | Switzerland
+Polen | Poland
+Irland | Ireland
+Belgia | Belgium
+Sverige | Sweden
+Israel
+Argentina
+Singapore
+Østerrike | Austria
+De forente arabiske emirater | Forente arabiske emirater, UAE, Emiratene
+Norge | Norway
+Thailand
+Colombia
+Vietnam
+Malaysia
+Filippinene | Philippines
+Bangladesh
+Danmark | Denmark
+Romania
+Sør-Afrika | South Africa
+Pakistan
+Tsjekkia | Czech Republic, Czechia
+Egypt
+Chile
+Peru
+Portugal
+Nigeria
+Kasakhstan | Kazakhstan
+Finland
+Algerie | Algeria
+Hellas | Greece
+Iran
+New Zealand
+Ungarn | Hungary
+Irak | Iraq
+Ukraina | Ukraine
+Qatar
+Marokko | Morocco
+Usbekistan | Uzbekistan
+Kuwait
+Slovakia
+Angola
+Bulgaria
+Kenya
+Ecuador
+Den dominikanske republikk | Dominikanske republikk, Dominican Republic
+Guatemala
+DR Kongo | Kongo-Kinshasa, Democratic Republic of the Congo, DRC
+Etiopia | Ethiopia
+Ghana
+Oman
+Kroatia | Croatia
+Elfenbenskysten | Ivory Coast, Côte d'Ivoire
+Serbia
+Venezuela
+Luxembourg
+Costa Rica
+Litauen | Lithuania
+Belarus | Hviterussland
+Sri Lanka
+Uruguay
+Panama
+Tanzania
+Slovenia
+Myanmar | Burma
+Turkmenistan
+Bolivia
+Aserbajdsjan | Azerbaijan
+Uganda
+Kamerun | Cameroon
+Jordan
+Tunisia
+Paraguay
+Zimbabwe
+Latvia
+Libya
+Kambodsja | Cambodia
+Estland | Estonia
+Bahrain
+Nepal
+Kypros | Cyprus`
+};
+const MCAP={
+  id:'companies-mcap',
+  name:"Selskaper – høyest børsverdi",
+  source:"Chartrow, sluttkurs 6. nov. 2026. Børsverdi endrer seg daglig, så plassene nederst kan bytte om raskt.",
+  text:`Apple
+NVIDIA | Nvidia
+Microsoft
+Alphabet | Google
+Amazon | Amazon.com
+TSMC | Taiwan Semiconductor Manufacturing, Taiwan Semiconductor
+SpaceX | Space Exploration Technologies
+Meta Platforms | Meta, Facebook
+Tesla
+Broadcom
+Berkshire Hathaway | Berkshire
+Eli Lilly | Lilly
+Walmart
+JPMorgan Chase | JP Morgan, JPMorgan
+Visa
+Micron Technology | Micron
+AMD | Advanced Micro Devices
+Exxon Mobil | ExxonMobil, Exxon
+Johnson & Johnson | J&J, Johnson and Johnson
+Mastercard
+ASML
+AbbVie
+Costco
+Chevron
+Coca-Cola | Coca Cola, Coke
+Palantir
+Procter & Gamble | P&G, Procter and Gamble
+Cisco
+Merck
+UnitedHealth | UnitedHealth Group
+Oracle
+Home Depot
+Bank of America | BofA
+GE Aerospace | General Electric
+Novartis
+Philip Morris
+Intel
+HSBC
+Morgan Stanley
+Shell
+Toyota
+Royal Bank of Canada | RBC
+SAP
+Applied Materials
+Netflix
+Thermo Fisher
+Palo Alto Networks
+RTX | Raytheon
+Caterpillar
+Alibaba
+Texas Instruments
+Wells Fargo
+Lam Research
+Goldman Sachs
+Amgen
+Mitsubishi UFJ | MUFG
+Linde
+IBM | International Business Machines
+CrowdStrike
+Arista Networks | Arista
+American Express | Amex
+Dell
+Gilead
+Toronto-Dominion Bank | TD Bank, Toronto Dominion
+GE Vernova
+BHP
+Disney | Walt Disney
+Citigroup | Citi
+McDonald's | McDonalds
+TotalEnergies | Total
+PepsiCo | Pepsi
+Shopify
+Abbott
+Verizon
+Arm Holdings | Arm
+Amphenol
+NextEra Energy | NextEra
+BlackRock
+Deere | John Deere
+KLA
+Welltower
+Novo Nordisk | Novo
+Qualcomm
+Analog Devices
+Salesforce
+Santander | Banco Santander
+Union Pacific
+T-Mobile | T-Mobile US
+Pfizer
+Sony
+Danaher
+ConocoPhillips
+UBS
+Charles Schwab | Schwab
+Accenture
+Intuitive Surgical
+AB InBev | Anheuser-Busch InBev, Anheuser-Busch
+TJX
+AT&T | ATT
+Unilever`
+};
+const TAX={
+  id:'country-tax',
+  name:"Land – høyest inntektsskatt",
+  source:"TaxAtlas 2026: høyeste marginale skattesats på personinntekt. Bare selvstendige stater (Taiwan er med). Kan inkludere lokal skatt i noen land (f.eks. Japan) men ikke i andre (USA er bare føderal). Like satser deler plass og poeng.",
+  ranks:[1, 2, 3, 4, 4, 6, 7, 7, 9, 9, 9, 9, 9, 14, 14, 16, 17, 18, 19, 20, 20, 20, 20, 20, 20, 26, 27, 28, 29, 29, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 44, 44, 46, 46, 48, 49, 49, 49, 52, 52, 52, 52, 56, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 82, 83, 84, 85, 85, 85, 88, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89, 89],
+  text:`Tsjad | Chad
+Finland
+Danmark | Denmark
+Østerrike | Austria
+Japan
+Canada | Kanada
+Irland | Ireland
+Sverige | Sweden
+Belgia | Belgium
+Den sentralafrikanske republikk | Sentralafrikanske republikk, Central African Republic, CAR
+Cuba
+Israel
+Slovenia
+Nederland | Netherlands, Holland
+Sør-Korea | South Korea, Korea
+Portugal
+Norge | Norway
+Spania | Spain
+Island | Iceland
+Australia
+Kina | China
+Frankrike | France
+Tyskland | Germany
+Sør-Afrika | South Africa
+Storbritannia | United Kingdom, UK, England
+Hellas | Greece
+Italia | Italy
+India
+Luxembourg
+Papua Ny-Guinea | Papua New Guinea, PNG
+Chile
+DR Kongo | Kongo-Kinshasa, Democratic Republic of the Congo, DRC
+Guyana
+Mali
+Mauritania
+Republikken Kongo | Kongo-Brazzaville, Republic of the Congo
+Senegal
+Salomonøyene | Solomon Islands
+Sveits | Switzerland
+Taiwan
+Tyrkia | Turkey, Türkiye
+Uganda
+Zimbabwe
+Colombia
+New Zealand
+Marokko | Morocco
+Surinam | Suriname
+Zambia
+Ecuador
+Namibia
+USA | United States, Amerika, US
+Elfenbenskysten | Ivory Coast, Côte d'Ivoire
+Nepal
+Sri Lanka
+Uruguay
+Kroatia | Croatia
+Algerie | Algeria
+Argentina
+Benin
+Kamerun | Cameroon
+Kypros | Cyprus
+Ekvatorial-Guinea | Equatorial Guinea
+Etiopia | Ethiopia
+Gabon
+Ghana
+Guinea
+Indonesia
+Iran
+Jordan
+Kenya
+Kiribati
+Malta
+Mexico | Mexiko
+Niger
+Pakistan
+Filippinene | Philippines
+San Marino
+Thailand
+Togo
+Tunisia
+Vietnam
+Venezuela
+Eswatini | Swaziland
+Saint Vincent og Grenadinene | Saint Vincent and the Grenadines, St Vincent
+Litauen | Lithuania
+Mosambik | Mozambique
+Polen | Poland
+Latvia
+Burundi
+Komorene | Comoros
+Djibouti
+El Salvador
+Eritrea
+Gambia
+Grenada
+Haiti
+Jamaica
+Lesotho
+Malawi
+Malaysia
+Nicaragua
+Peru
+Rwanda
+Saint Lucia | St Lucia
+Seychellene | Seychelles
+Sierra Leone
+Somalia
+Tanzania`
+};
+const MIL={
+  id:'country-military',
+  name:"Land – størst militærbudsjett",
+  source:"SIPRI, militærutgifter 2025 i US-dollar (topp 40). Belgia og Colombia, og Kuwait og Finland, deler plass.",
+  ranks:[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 28, 30, 31, 32, 33, 34, 35, 35, 37, 38, 39, 40],
+  text:`USA | United States, Amerika, US
+Kina | China
+Russland | Russia
+Tyskland | Germany
+India
+Storbritannia | United Kingdom, UK, England
+Ukraina | Ukraine
+Saudi-Arabia | Saudi Arabia
+Frankrike | France
+Japan
+Israel
+Italia | Italy
+Sør-Korea | South Korea, Korea
+Polen | Poland
+Spania | Spain
+Canada | Kanada
+Australia
+Tyrkia | Turkey, Türkiye
+Nederland | Netherlands, Holland
+Algerie | Algeria
+Brasil | Brazil
+Taiwan
+Singapore
+Norge | Norway
+Sverige | Sweden
+Indonesia
+Danmark | Denmark
+Belgia | Belgium
+Colombia
+Mexico | Mexiko
+Pakistan
+Vietnam
+Romania
+Hellas | Greece
+Kuwait
+Finland
+Sveits | Switzerland
+Iran
+Tsjekkia | Czech Republic, Czechia
+Irak | Iraq`
+};
+const HEALTH={
+  id:'country-health',
+  name:"Land – mest helseutgifter per innbygger",
+  source:"WHO Global Health Expenditure Database via Wikipedia: totale helseutgifter per innbygger (offentlig og privat), kjøpekraftsjustert. Mest 2022-tall.",
+  text:`USA | United States, Amerika, US
+Sveits | Switzerland
+Norge | Norway
+Monaco
+Irland | Ireland
+Luxembourg
+Østerrike | Austria
+Tyskland | Germany
+Sverige | Sweden
+Nederland | Netherlands, Holland
+Belgia | Belgium
+Australia
+Danmark | Denmark
+Frankrike | France
+Canada | Kanada
+Singapore
+Island | Iceland
+Storbritannia | United Kingdom, UK, England
+Finland
+San Marino
+Malta
+Andorra
+Japan
+Sør-Korea | South Korea, Korea
+New Zealand
+Slovenia
+Italia | Italy
+Kypros | Cyprus
+Spania | Spain
+Tsjekkia | Czech Republic, Czechia
+Portugal
+Israel
+De forente arabiske emirater | Forente arabiske emirater, UAE, Emiratene
+Litauen | Lithuania
+Estland | Estonia
+Polen | Poland
+Panama
+Hellas | Greece
+Chile
+Slovakia
+Latvia
+Montenegro
+Saudi-Arabia | Saudi Arabia
+Kroatia | Croatia
+Bahamas
+Cuba
+Ungarn | Hungary
+Argentina
+Nauru
+Bulgaria
+Uruguay
+Romania
+Maldivene | Maldives
+Russland | Russia
+Kuwait
+Serbia
+Qatar
+Bahrain
+Palau
+Saint Kitts og Nevis | Saint Kitts and Nevis, St Kitts
+Costa Rica
+Bosnia-Hercegovina | Bosnia, Bosnia and Herzegovina
+Armenia
+Nord-Makedonia | North Macedonia, Makedonia
+Trinidad og Tobago | Trinidad and Tobago
+Brasil | Brazil
+Colombia
+Seychellene | Seychelles
+Mauritius
+Belarus | Hviterussland
+Georgia
+Antigua og Barbuda | Antigua and Barbuda
+Tyrkia | Turkey, Türkiye
+Mexico | Mexiko
+Sør-Afrika | South Africa
+Malaysia
+Mongolia
+Paraguay
+Brunei
+Guyana
+Albania
+Oman
+Barbados
+Kina | China
+Botswana
+Kasakhstan | Kazakhstan
+Tuvalu
+Thailand
+Moldova
+Ukraina | Ukraine
+El Salvador
+Den dominikanske republikk | Dominikanske republikk, Dominican Republic
+Surinam | Suriname
+Ecuador
+Libya
+Iran
+Peru
+Dominica
+Namibia
+Jamaica`
+};
+const ELEV={
+  id:'country-elev',
+  name:"Land – høyeste fjelltopp",
+  source:"Wikipedia, List of elevation extremes by country: høyeste punkt i hvert land i meter (Mont Blanc teller for både Frankrike og Italia, Everest for Kina og Nepal).",
+  ranks:[1, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 26, 28, 29, 30, 30, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 61, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 81, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100],
+  text:`Kina | China
+Nepal
+Pakistan
+India
+Bhutan
+Tadsjikistan | Tajikistan
+Afghanistan
+Kirgisistan | Kyrgyzstan
+Kasakhstan | Kazakhstan
+Argentina
+Chile
+Peru
+Bolivia
+Ecuador
+USA | United States, Amerika, US
+Canada | Kanada
+Tanzania
+Myanmar | Burma
+Colombia
+Russland | Russia
+Mexico | Mexiko
+Iran
+Georgia
+Kenya
+Tyrkia | Turkey, Türkiye
+DR Kongo | Kongo-Kinshasa, Democratic Republic of the Congo, DRC
+Uganda
+Venezuela
+Indonesia
+Frankrike | France
+Italia | Italy
+Usbekistan | Uzbekistan
+Sveits | Switzerland
+Etiopia | Ethiopia
+Papua Ny-Guinea | Papua New Guinea, PNG
+Rwanda
+Aserbajdsjan | Azerbaijan
+Mongolia
+Guatemala
+Marokko | Morocco
+Malaysia
+Armenia
+Kamerun | Cameroon
+Costa Rica
+Østerrike | Austria
+Japan
+New Zealand
+Spania | Spain
+Jemen | Yemen
+Irak | Iraq
+Lesotho
+Panama
+Tsjad | Chad
+Sør-Afrika | South Africa
+Sør-Sudan | South Sudan
+Vietnam
+Turkmenistan
+Den dominikanske republikk | Dominikanske republikk, Dominican Republic
+Libanon | Lebanon
+Sudan
+Eritrea
+Oman
+Saudi-Arabia | Saudi Arabia
+Ekvatorial-Guinea | Equatorial Guinea
+Malawi
+Brasil | Brazil
+Øst-Timor | Timor-Leste, East Timor
+Tyskland | Germany
+Filippinene | Philippines
+Andorra
+Bulgaria
+Hellas | Greece
+Algerie | Algeria
+Madagaskar | Madagascar
+Honduras
+Slovenia
+Laos
+Kapp Verde | Cape Verde, Kapp Verde-øyene
+Syria
+Guyana
+Albania
+Nord-Makedonia | North Macedonia, Makedonia
+Nord-Korea | North Korea
+El Salvador
+Burundi
+Haiti
+Slovakia
+Egypt
+Angola
+Liechtenstein
+Zimbabwe
+Namibia
+Thailand
+Romania
+Montenegro
+Sri Lanka
+Polen | Poland
+Norge | Norway
+Somalia
+Mosambik | Mozambique`
+};
+const FOREST={
+  id:'country-forest',
+  name:"Land – størst andel skog",
+  source:"FAO/Verdensbanken via Wikipedia, List of countries by forest area: skog som andel av landarealet (siste tall, ca. 2021). Bare selvstendige land.",
+  ranks:[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 14, 16, 17, 18, 19, 19, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 32, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 47, 49, 50, 51, 51, 53, 54, 55, 56, 57, 58, 59, 60, 60, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 79, 81, 81, 83, 84, 85, 86, 86, 88, 89, 90, 91, 92, 92, 92, 95, 96, 97, 98, 99, 100],
+  text:`Surinam | Suriname
+Guyana
+Mikronesiaføderasjonen | Mikronesia, Micronesia
+Gabon
+Palau
+Salomonøyene | Solomon Islands
+Ekvatorial-Guinea | Equatorial Guinea
+Papua Ny-Guinea | Papua New Guinea, PNG
+Liberia
+Finland
+Seychellene | Seychelles
+Saint Vincent og Grenadinene | Saint Vincent and the Grenadines, St Vincent
+Brunei
+Laos
+Bhutan
+Guinea-Bissau
+Sverige | Sweden
+Japan
+Sør-Korea | South Korea, Korea
+Republikken Kongo | Kongo-Brazzaville, Republic of the Congo
+Dominica
+Fiji
+Øst-Timor | Timor-Leste, East Timor
+Montenegro
+Slovenia
+Costa Rica
+Zambia
+Brasil | Brazil
+Malaysia
+Samoa
+Estland | Estonia
+Panama
+Honduras
+Peru
+Jamaica
+Belize
+Latvia
+DR Kongo | Kongo-Kinshasa, Democratic Republic of the Congo, DRC
+Colombia
+São Tomé og Príncipe | Sao Tome
+Angola
+Venezuela
+Marshalløyene | Marshall Islands
+Grenada
+Bahamas
+Tanzania
+Ecuador
+Russland | Russia
+Nord-Korea | North Korea
+Indonesia
+Østerrike | Austria
+Vietnam
+Bolivia
+Mosambik | Mozambique
+Zimbabwe
+Den dominikanske republikk | Dominikanske republikk, Dominican Republic
+Trinidad og Tobago | Trinidad and Tobago
+Kambodsja | Cambodia
+Belarus | Hviterussland
+Myanmar | Burma
+Kamerun | Cameroon
+Bosnia-Hercegovina | Bosnia, Bosnia and Herzegovina
+Saint Kitts og Nevis | Saint Kitts and Nevis, St Kitts
+Liechtenstein
+Nepal
+Senegal
+Georgia
+Slovakia
+Nord-Makedonia | North Macedonia, Makedonia
+Canada | Kanada
+Paraguay
+Thailand
+New Zealand
+Spania | Spain
+Vanuatu
+Portugal
+Bulgaria
+Den sentralafrikanske republikk | Sentralafrikanske republikk, Central African Republic, CAR
+Litauen | Lithuania
+Ghana
+Kroatia | Croatia
+Tsjekkia | Czech Republic, Czechia
+Sierra Leone
+Luxembourg
+Sri Lanka
+Saint Lucia | St Lucia
+Andorra
+USA | United States, Amerika, US
+Mexico | Mexiko
+Norge | Norway
+Tuvalu
+Italia | Italy
+Guatemala
+Tyskland | Germany
+Serbia
+Sveits | Switzerland
+Frankrike | France
+Cuba
+Polen | Poland
+Hellas | Greece`
+};
+const MEDAGE={
+  id:'country-medage',
+  name:"Land – eldst befolkning (medianalder)",
+  source:"CIA World Factbook 2024 via Wikipedia, List of countries by median age. Høyest medianalder først.",
+  ranks:[1, 2, 3, 4, 5, 5, 7, 8, 9, 10, 11, 11, 11, 14, 14, 14, 17, 18, 18, 20, 20, 22, 23, 23, 23, 26, 27, 28, 29, 30, 31, 31, 31, 34, 34, 36, 37, 38, 39, 40, 41, 41, 43, 43, 45, 46, 46, 48, 48, 50, 51, 52, 53, 54, 54, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 67, 69, 70, 71, 72, 73, 74, 75, 76, 76, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 88, 90, 90, 92, 92, 94, 95, 95, 95, 98, 99, 100],
+  text:`Monaco
+Japan
+Andorra
+Italia | Italy
+Tyskland | Germany
+Spania | Spain
+Hellas | Greece
+Portugal
+Slovenia
+San Marino
+Sør-Korea | South Korea, Korea
+Latvia
+Romania
+Bulgaria
+Kroatia | Croatia
+Litauen | Lithuania
+Estland | Estonia
+Østerrike | Austria
+Ukraina | Ukraine
+Bosnia-Hercegovina | Bosnia, Bosnia and Herzegovina
+Ungarn | Hungary
+Taiwan
+Tsjekkia | Czech Republic, Czechia
+Liechtenstein
+Sveits | Switzerland
+Serbia
+Malta
+Finland
+Polen | Poland
+Slovakia
+Canada | Kanada
+Cuba
+Frankrike | France
+Danmark | Denmark
+Nederland | Netherlands, Holland
+Belarus | Hviterussland
+Belgia | Belgium
+Russland | Russia
+Thailand
+Barbados
+Montenegro
+Sverige | Sweden
+Norge | Norway
+Storbritannia | United Kingdom, UK, England
+Nord-Makedonia | North Macedonia, Makedonia
+Kina | China
+Irland | Ireland
+Luxembourg
+Moldova
+Saint Lucia | St Lucia
+Mauritius
+Kypros | Cyprus
+Singapore
+Armenia
+USA | United States, Amerika, US
+Seychellene | Seychelles
+Saint Kitts og Nevis | Saint Kitts and Nevis, St Kitts
+Trinidad og Tobago | Trinidad and Tobago
+Georgia
+Australia
+Island | Iceland
+New Zealand
+Saint Vincent og Grenadinene | Saint Vincent and the Grenadines, St Vincent
+Dominica
+Chile
+Uruguay
+Albania
+Libanon | Lebanon
+Nord-Korea | North Korea
+De forente arabiske emirater | Forente arabiske emirater, UAE, Emiratene
+Costa Rica
+Grenada
+Palau
+Brasil | Brazil
+Tunisia
+Aserbajdsjan | Azerbaijan
+Qatar
+Sri Lanka
+Tyrkia | Turkey, Türkiye
+Antigua og Barbuda | Antigua and Barbuda
+Iran
+Bahrain
+Argentina
+Vietnam
+Colombia
+Saudi-Arabia | Saudi Arabia
+Brunei
+Kosovo
+Surinam | Suriname
+Kasakhstan | Kazakhstan
+Maldivene | Maldives
+Malaysia
+Paraguay
+Fiji
+Indonesia
+Mongolia
+Panama
+Turkmenistan
+Venezuela
+Jamaica`
+};
+const ALCO={
+  id:'country-alco',
+  name:"Land – mest alkohol per innbygger",
+  source:"WHO Global status report on alcohol and health 2024 (2019-tall) via Wikipedia: liter ren alkohol per innbygger 15+ (registrert og uregistrert).",
+  ranks:[1, 2, 3, 4, 5, 6, 7, 8, 8, 10, 11, 12, 13, 13, 13, 16, 16, 16, 19, 20, 21, 22, 23, 24, 24, 26, 26, 28, 28, 30, 30, 32, 33, 34, 35, 36, 36, 38, 38, 38, 38, 42, 43, 43, 43, 46, 47, 48, 48, 48, 51, 52, 52, 54, 55, 55, 55, 55, 59, 60, 61, 61, 63, 64, 64, 66, 67, 68, 68, 70, 71, 72, 72, 74, 74, 76, 77, 78, 78, 80, 80, 80, 83, 84, 84, 86, 87, 88, 89, 90, 91, 92, 92, 94, 94, 94, 97, 98, 98, 100],
+  text:`Romania
+Latvia
+Georgia
+Seychellene | Seychelles
+Tsjekkia | Czech Republic, Czechia
+Estland | Estonia
+Uganda
+Østerrike | Austria
+Polen | Poland
+Bulgaria
+Frankrike | France
+Litauen | Lithuania
+Ungarn | Hungary
+Laos
+Antigua og Barbuda | Antigua and Barbuda
+Tyskland | Germany
+Luxembourg
+Andorra
+Irland | Ireland
+Spania | Spain
+Moldova
+Slovenia
+Slovakia
+Portugal
+Kroatia | Croatia
+Belarus | Hviterussland
+Saint Lucia | St Lucia
+Barbados
+Montenegro
+Russland | Russia
+Tanzania
+Storbritannia | United Kingdom, UK, England
+Kamerun | Cameroon
+Canada | Kanada
+Australia
+Burkina Faso
+Bahamas
+Belgia | Belgium
+Sveits | Switzerland
+New Zealand
+Danmark | Denmark
+Malta
+USA | United States, Amerika, US
+Sverige | Sweden
+Vietnam
+Saint Kitts og Nevis | Saint Kitts and Nevis, St Kitts
+Grenada
+Finland
+Sør-Afrika | South Africa
+Nederland | Netherlands, Holland
+Ukraina | Ukraine
+Kypros | Cyprus
+Kambodsja | Cambodia
+Benin
+Sør-Korea | South Korea, Korea
+Eswatini | Swaziland
+Island | Iceland
+Botswana
+Italia | Italy
+Argentina
+Thailand
+Mongolia
+Mauritius
+Serbia
+Brasil | Brazil
+Saint Vincent og Grenadinene | Saint Vincent and the Grenadines, St Vincent
+Peru
+Gabon
+Hellas | Greece
+Ekvatorial-Guinea | Equatorial Guinea
+Den dominikanske republikk | Dominikanske republikk, Dominican Republic
+Chile
+Dominica
+Panama
+Surinam | Suriname
+Japan
+Norge | Norway
+Republikken Kongo | Kongo-Brazzaville, Republic of the Congo
+Belize
+Filippinene | Philippines
+Angola
+Bosnia-Hercegovina | Bosnia, Bosnia and Herzegovina
+Trinidad og Tobago | Trinidad and Tobago
+Mexico | Mexiko
+Cuba
+Namibia
+Paraguay
+Kina | China
+Uruguay
+Guyana
+Albania
+São Tomé og Príncipe | Sao Tome
+Armenia
+Kirgisistan | Kyrgyzstan
+Colombia
+India
+Nord-Makedonia | North Macedonia, Makedonia
+Kasakhstan | Kazakhstan
+Ghana
+Lesotho`
+};
+const TOBAC={
+  id:'country-tobac',
+  name:"Land – flest tobakksbrukere (andel)",
+  source:"WHO via Wikipedia, Prevalence of tobacco use: aldersstandardisert andel tobakksbrukere 15+ (2020).",
+  ranks:[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 21, 21, 24, 25, 26, 27, 28, 28, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 45, 47, 47, 49, 50, 51, 52, 53, 54, 54, 56, 56, 56, 56, 60, 61, 62, 63, 63, 65, 66, 67, 68, 69, 70, 71, 71, 71, 74, 75, 76, 77, 77, 79, 80, 81, 81, 81, 84, 84, 84, 87, 88, 89, 90, 91, 92, 92, 94, 95, 95, 97, 98, 99, 100, 100],
+  text:`Nauru
+Myanmar | Burma
+Kiribati
+Serbia
+Papua Ny-Guinea | Papua New Guinea, PNG
+Øst-Timor | Timor-Leste, East Timor
+Bulgaria
+Libanon | Lebanon
+Indonesia
+Latvia
+Kroatia | Croatia
+Salomonøyene | Solomon Islands
+Tuvalu
+Kypros | Cyprus
+Bosnia-Hercegovina | Bosnia, Bosnia and Herzegovina
+Jordan
+Bangladesh
+Hellas | Greece
+Frankrike | France
+Litauen | Lithuania
+Andorra
+Ungarn | Hungary
+Laos
+Georgia
+Slovakia
+Montenegro
+Tonga
+Tsjekkia | Czech Republic, Czechia
+Tyrkia | Turkey, Türkiye
+Belarus | Hviterussland
+Nepal
+Estland | Estonia
+Mongolia
+Chile
+Moldova
+Marshalløyene | Marshall Islands
+Romania
+Madagaskar | Madagascar
+Spania | Spain
+India
+Russland | Russia
+Østerrike | Austria
+Ukraina | Ukraine
+Kina | China
+Armenia
+Sveits | Switzerland
+Kirgisistan | Kyrgyzstan
+Portugal
+Samoa
+Maldivene | Maldives
+Vietnam
+Tunisia
+Argentina
+Egypt
+Lesotho
+Aserbajdsjan | Azerbaijan
+Malta
+Polen | Poland
+Sverige | Sweden
+Belgia | Belgium
+Afghanistan
+Kasakhstan | Kazakhstan
+Fiji
+Italia | Italy
+USA | United States, Amerika, US
+Filippinene | Philippines
+Malaysia
+Albania
+Nederland | Netherlands, Holland
+Thailand
+Tyskland | Germany
+Slovenia
+Sri Lanka
+Finland
+Uruguay
+Israel
+Kambodsja | Cambodia
+Luxembourg
+Algerie | Algeria
+Irland | Ireland
+Komorene | Comoros
+Sør-Afrika | South Africa
+Jemen | Yemen
+Mauritius
+Pakistan
+Seychellene | Seychelles
+Japan
+Botswana
+Nord-Korea | North Korea
+Irak | Iraq
+De forente arabiske emirater | Forente arabiske emirater, UAE, Emiratene
+Cuba
+Kuwait
+Vanuatu
+Palau
+Usbekistan | Uzbekistan
+Danmark | Denmark
+Sør-Korea | South Korea, Korea
+Singapore
+Brunei
+Norge | Norway`
+};
+const LEAGUE7={
+  id:'league-titles-7',
+  name:"Klubber – flest seriemesterskap (7 ligaer)",
+  source:"Seriemesterskap i England, Spania, Italia, Tyskland, Frankrike, Portugal og Nederland, alle epoker til og med 2025/26 (Wikipedia, lister over mesterskap per land). Klubber med minst 2 titler. Like mange titler deler plass og poeng.",
+  ranks:[1, 2, 2, 2, 5, 6, 7, 8, 9, 9, 11, 11, 13, 14, 15, 15, 17, 18, 18, 18, 21, 21, 21, 21, 25, 25, 25, 25, 29, 29, 29, 29, 29, 29, 35, 35, 35, 35, 35, 35, 35, 42, 42, 42, 42, 46, 46, 46, 46, 46, 46, 46, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 53, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64],
+  text:`Benfica
+Ajax
+Juventus | Juve
+Real Madrid
+Bayern München | Bayern Munich, Bayern
+Porto | FC Porto
+Barcelona | Barca, Barça, FC Barcelona
+PSV Eindhoven | PSV
+Inter | Inter Milan, Internazionale
+Sporting CP | Sporting, Sporting Lisboa
+Liverpool
+Manchester United | Man United, Man Utd, United
+Milan | AC Milan
+Feyenoord
+Arsenal
+Paris Saint-Germain | PSG, Paris SG
+Atlético Madrid | Atletico, Atleti
+HVV
+Manchester City | Man City, City
+Saint-Étienne | Saint Etienne, ASSE
+Everton
+Genoa
+Marseille | Olympique Marseille, OM
+Nürnberg | 1. FC Nürnberg, Nurnberg, Nuremberg
+Athletic Bilbao | Athletic Club, Bilbao
+Borussia Dortmund | Dortmund, BVB
+Monaco | AS Monaco
+Nantes
+Aston Villa | Villa
+Bologna
+Lyon | Olympique Lyon, OL, Olympique Lyonnais
+Pro Vercelli
+Schalke 04 | Schalke
+Torino
+Bordeaux | Girondins Bordeaux
+Chelsea
+Hamburger SV | Hamburg, HSV
+Reims | Stade de Reims
+Sparta Rotterdam | Sparta
+Sunderland
+Valencia
+Borussia Mönchengladbach | Gladbach, Monchengladbach
+Lille | LOSC
+RAP Amsterdam | RAP
+VfB Stuttgart | Stuttgart
+Go Ahead Eagles
+Kaiserslautern | 1. FC Kaiserslautern
+Napoli
+Newcastle United | Newcastle
+Nice | OGC Nice
+Sheffield Wednesday
+Werder Bremen | Werder, Bremen
+Blackburn Rovers | Blackburn
+Greuther Fürth | Fürth, SpVgg Fürth
+HBS Craeyenhout | HBS
+Huddersfield Town | Huddersfield
+Koninklijke HFC | HFC
+Köln | 1. FC Köln, Koln, Cologne
+Leeds United | Leeds
+Lokomotive Leipzig | VfB Leipzig
+Roma | AS Roma
+Willem II
+Wolverhampton Wanderers | Wolves, Wolverhampton
+ADO Den Haag | ADO
+AZ | AZ Alkmaar
+Burnley
+Derby County | Derby
+Dresdner SC
+Fiorentina
+Hannover 96 | Hannover
+Heracles Almelo | Heracles
+Hertha BSC | Hertha, Hertha Berlin
+Lazio
+Portsmouth
+Preston North End | Preston
+RCH | RCH Heemstede
+Real Sociedad | Sociedad
+Sochaux
+Sète | Sete
+Tottenham Hotspur | Tottenham, Spurs
+Viktoria Berlin`
+};
+const LEAGUE12={
+  id:'league-titles-12',
+  name:"Klubber – flest seriemesterskap (12 ligaer)",
+  source:"Som 7-ligalista, pluss Belgia, Danmark, Norge, Sverige og Brasil (Norge, Sverige og Brasil til og med 2025-sesongen). Klubber med minst 4 titler. Like mange titler deler plass og poeng.",
+  ranks:[1, 2, 2, 2, 5, 6, 7, 8, 9, 10, 11, 12, 12, 14, 14, 14, 17, 18, 19, 19, 21, 22, 22, 24, 25, 25, 25, 25, 25, 30, 30, 32, 32, 32, 32, 36, 36, 36, 36, 36, 36, 36, 36, 44, 44, 44, 44, 44, 44, 50, 50, 50, 50, 50, 50, 50, 50, 50, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 59, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84, 84],
+  text:`Benfica
+Ajax
+Juventus | Juve
+Real Madrid
+Bayern München | Bayern Munich, Bayern
+Anderlecht | RSC Anderlecht
+Porto | FC Porto
+Barcelona | Barca, Barça, FC Barcelona
+PSV Eindhoven | PSV
+Rosenborg | RBK
+Malmö FF | Malmö, Malmo
+Inter | Inter Milan, Internazionale
+Sporting CP | Sporting, Sporting Lisboa
+Club Brugge | Brugge
+Liverpool
+Manchester United | Man United, Man Utd, United
+Milan | AC Milan
+IFK Göteborg | Göteborg, Goteborg
+FC København | FC Copenhagen, FCK, København
+Feyenoord
+KB | Kjøbenhavns Boldklub
+Arsenal
+Paris Saint-Germain | PSG, Paris SG
+IFK Norrköping | Norrköping, Norrkoping
+AIK
+Djurgården | Djurgårdens IF, Djurgarden
+Palmeiras
+Union Saint-Gilloise | Union SG, Union
+Örgryte | Örgryte IS, Orgryte
+Atlético Madrid | Atletico, Atleti
+Brøndby | Brondby
+HVV
+Manchester City | Man City, City
+Saint-Étienne | Saint Etienne, ASSE
+Standard Liège | Standard Liege, Standard
+AB | Akademisk Boldklub
+B 93 | B93
+Everton
+Fredrikstad | FFK
+Genoa
+Marseille | Olympique Marseille, OM
+Nürnberg | 1. FC Nürnberg, Nurnberg, Nuremberg
+Viking
+Athletic Bilbao | Athletic Club, Bilbao
+Borussia Dortmund | Dortmund, BVB
+Flamengo
+Monaco | AS Monaco
+Nantes
+Santos
+Aston Villa | Villa
+B 1903 | B1903
+Beerschot
+Bologna
+Corinthians
+Lyon | Olympique Lyon, OL, Olympique Lyonnais
+Pro Vercelli
+Schalke 04 | Schalke
+Torino
+AGF | Aarhus
+Bordeaux | Girondins Bordeaux
+Chelsea
+Elfsborg | IF Elfsborg
+Frem | BK Frem
+Hamburger SV | Hamburg, HSV
+Racing de Bruxelles | Racing Brussel
+Reims | Stade de Reims
+Sparta Rotterdam | Sparta
+Sunderland
+São Paulo | Sao Paulo
+Valencia
+Antwerp | Royal Antwerp
+Borussia Mönchengladbach | Gladbach, Monchengladbach
+Daring de Bruxelles | Daring Brussel
+Esbjerg
+Helsingborg | Helsingborgs IF
+Lille | LOSC
+Lillestrøm | LSK, Lillestrom
+Molde
+RAP Amsterdam | RAP
+RFC Liège | RFC Liege
+Vejle
+VfB Stuttgart | Stuttgart
+Vålerenga | VIF, Valerenga
+AaB | Aalborg
+Bodø/Glimt | Glimt, Bodo Glimt
+Cruzeiro
+FC Midtjylland | Midtjylland, FCM
+Fluminense
+GAIS
+Genk | KRC Genk
+Go Ahead Eagles
+Halmstad | Halmstads BK
+Kaiserslautern | 1. FC Kaiserslautern
+Lierse
+Mechelen | KV Mechelen
+Napoli
+Newcastle United | Newcastle
+Nice | OGC Nice
+Sheffield Wednesday
+Vasco da Gama | Vasco
+Werder Bremen | Werder, Bremen
+Öster | Östers IF, Oster`
+};
+const TRANSFERS={
+  id:'transfers-eur',
+  name:"Dyreste overganger gjennom tidene",
+  source:"Wikipedia: List of most expensive association football transfers (topp 50, per nov. 2026). Alle summer i euro slik kilden oppgir dem (ikke justert for inflasjon). Hver spiller står bare én gang, med sin dyreste overgang. Like summer deler plass og poeng.",
+  ranks:[1, 2, 3, 4, 5, 6, 7, 8, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 18, 20, 21, 21, 21, 21, 25, 26, 26, 28, 28, 30, 31, 32, 33, 34, 35, 36, 37, 37, 37, 37, 37, 37, 43, 44, 45],
+  text:`Neymar | Neymar Jr
+Kylian Mbappé
+Enzo Fernández
+Alexander Isak | Isak
+Morgan Rogers
+Elliot Anderson
+João Félix | Joao Felix
+Yan Diomande
+Bradley Barcola | Barcola
+Antoine Griezmann
+Philippe Coutinho | Coutinho
+Jack Grealish | Grealish
+Florian Wirtz | Wirtz
+Declan Rice
+Moisés Caicedo | Caicedo, Moises Caicedo
+Romelu Lukaku | Lukaku
+Sandro Tonali | Tonali
+Ousmane Dembélé | Dembele
+Paul Pogba | Pogba
+Jude Bellingham | Bellingham
+Eden Hazard | Hazard
+Cristiano Ronaldo | CR7, Ronaldo
+Harry Kane | Kane
+Gareth Bale | Bale
+Mateus Fernandes
+Ayyoub Bouaddi | Bouaddi
+Antony
+Joško Gvardiol | Gvardiol, Josko Gvardiol
+Gonzalo Higuaín | Higuain, Pipita
+Sávio | Savio, Savinho
+Bruno Guimarães | Bruno Guimaraes
+Harry Maguire | Maguire
+Jadon Sancho | Sancho
+Virgil van Dijk | VVD, van Dijk
+Luis Suárez | Suarez
+Wesley Fofana
+Nicolas Pépé | Pepe
+Kepa Arrizabalaga | Kepa
+Hugo Ekitike | Ekitike
+Aurélien Tchouaméni | Tchouameni
+Lucas Hernandez
+James Rodríguez | James Rodriguez, James
+Zinedine Zidane | Zidane, Zizou
+Jhon Durán | Jhon Duran
+Benjamin Šeško | Sesko, Benjamin Sesko`
+};
+const PLAPPS={
+  id:'pl-apps',
+  name:"Premier League – flest kamper",
+  source:"NBC Sports, 14. okt. 2026 (topp 25). Ferdinand og Gerrard deler plass.",
+  ranks:[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
+  text:`James Milner
+Gareth Barry
+Ryan Giggs
+Frank Lampard
+David James
+Gary Speed
+Emile Heskey
+Mark Schwarzer
+Jamie Carragher | Carra
+Phil Neville
+Rio Ferdinand
+Steven Gerrard
+Sol Campbell
+Paul Scholes
+Jermain Defoe
+John Terry
+Wayne Rooney
+Ashley Young
+Michael Carrick
+Sylvain Distin
+Peter Crouch
+Jordan Henderson
+Aaron Hughes
+Shay Given
+Brad Friedel`
+};
+const SONGS={
+  id:'spotify-songs',
+  name:"Spotify – mest strømmede sanger",
+  source:"Wikipedia: List of Spotify streaming records, per 6. sept. 2026. Gjett sangtittelen. Like tall deler plass.",
+  ranks:[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 66, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100],
+  text:`Blinding Lights
+Shape of You
+Sweater Weather
+Starboy
+As It Was
+One Dance
+Sunflower
+Someone You Loved
+Perfect
+Stay
+I Wanna Be Yours
+Birds of a Feather
+Die With a Smile
+Yellow
+Believer
+Heat Waves
+The Night We Met
+Riptide
+Lovely
+Closer
+Something Just Like This
+Every Breath You Take
+Say You Won't Let Go
+Another Love
+Iris
+Counting Stars
+Take Me to Church
+Photograph
+Dance Monkey
+Viva la Vida
+Can't Hold Us
+Cruel Summer
+Locked Out of Heaven
+Just the Way You Are
+Mr. Brightside
+Rockstar
+Señorita
+Die for You
+Watermelon Sugar
+That's What I Like
+Love Yourself
+In the End
+Don't Start Now
+When I Was Your Man
+Bohemian Rhapsody
+Circles
+Wake Me Up
+Without Me
+Billie Jean
+Goosebumps
+Thinking Out Loud
+Let Me Love You
+Lucid Dreams
+All of Me
+Espresso
+God's Plan
+Shallow
+All the Stars
+Stressed Out
+The Hills
+Beautiful Things
+Demons
+Do I Wanna Know?
+Creep
+Thunder
+See You Again
+Treat You Better
+Seven
+Smells Like Teen Spirit
+Sorry
+Unforgettable
+Wonderwall
+No Role Modelz
+505
+Lose Yourself
+The Scientist
+Humble
+Flowers
+Don't Stop Believin'
+There's Nothing Holdin' Me Back
+Bad Guy
+Drivers License
+Dreams
+End of Beginning
+7 Rings
+Take On Me
+Numb
+Let Her Go
+Kill Bill
+Sweet Child O' Mine
+Payphone
+Save Your Tears
+One of the Girls
+Cold Heart
+Lean On
+One Kiss
+Uptown Funk
+Don't Stop Me Now
+Danza Kuduro
+Africa`
+};
+const LISTENERS={
+  id:'spotify-listeners',
+  name:"Spotify – flest månedlige lyttere",
+  source:"Wikipedia: List of most-streamed artists on Spotify, månedlige lyttere per 19. sept. 2026 (topp 50). Spotify publiserer bare topp 10 for totale strømminger, så lista bruker månedlige lyttere. Endrer seg raskt. Like tall deler plass.",
+  ranks:[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 12, 13, 14, 15, 16, 16, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 29, 31, 32, 33, 34, 35, 36, 37, 38, 39, 39, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50],
+  text:`Bruno Mars
+Rihanna
+Justin Bieber
+The Weeknd | Weeknd
+Taylor Swift
+Lady Gaga
+Bad Bunny
+Drake
+Ariana Grande
+Coldplay
+Shakira
+Katy Perry
+Michael Jackson
+David Guetta
+Pitbull
+Ed Sheeran
+Maroon 5
+Calvin Harris
+Billie Eilish
+Dua Lipa
+Eminem
+J Balvin
+Post Malone
+Kanye West | Ye, Kanye
+Kendrick Lamar
+Sia
+Olivia Rodrigo
+Beyoncé | Beyonce
+Black Eyed Peas
+Karol G
+SZA
+Lana Del Rey
+Daddy Yankee
+Harry Styles
+Tame Impala
+Miley Cyrus
+Travis Scott
+Sean Paul
+Justin Timberlake
+Adele
+Shawn Mendes
+Linkin Park
+Marshmello
+Zara Larsson
+Chris Brown
+Shreya Ghoshal
+Ellie Goulding
+Arctic Monkeys
+Halsey
+Doja Cat`
+};
+const NORINSTA={
+  id:'norway-athletes-instagram',
+  name:"Norske utøvere – flest Instagram-følgere (topp 60)",
+  source:"Følgertall sjekket manuelt på Instagram 27.11.2026, supplert med HypeAuditor, Infludata, CreatorDB og Socialblade (juni–okt. 2026). Eldre tall: Bjørgen, Ajer og Elyounoussi (2023), Lægreid (sep. 2025). Braathen er utelatt (kjører for Brasil), freestyle-profiler som Leon Mannes er ikke med. Bare personlige kontoer. Like tall deler plass.",
+  ranks:[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 49, 51, 52, 53, 53, 55, 56, 57, 58, 59, 60],
+  text:`Erling Braut Haaland | Haaland, Erling
+Martin Ødegaard | Ødegaard, Odegaard
+Magnus Carlsen | Carlsen
+Jakob Ingebrigtsen | Jakob
+Marcus Kleveland | Kleveland
+Casper Ruud | Ruud
+Viktor Hovland | Hovland
+Johannes Høsflot Klæbo | Klæbo, Klaebo
+Ada Hegerberg | Hegerberg
+Patrick Berg | Berg
+Alexander Sørloth | Sørloth, Sorloth
+Oscar Bobb | Bobb
+Ørjan Nyland | Nyland
+Antonio Nusa | Nusa
+Andreas Schjelderup | Schjelderup
+Aksel Lund Svindal | Svindal
+Petter Northug | Northug
+Therese Johaug | Johaug
+Kristian Blummenfelt | Blummenfelt
+Aleksander Aamodt Kilde | Kilde
+Karsten Warholm | Warholm
+Caroline Graham Hansen | Graham Hansen
+Ståle Sandbech | Sandbech
+Petter Solberg | Solberg
+Johannes Thingnes Bø | Johannes Bø, JT Bø
+John Arne Riise | Riise
+Birk Ruud
+Tiril Eckhoff | Eckhoff
+Jens Petter Hauge | Hauge
+Kjetil Jansrud | Jansrud
+Guro Reiten | Reiten
+Julian Ryerson | Ryerson
+Henrik Kristoffersen | Kristoffersen
+Tarjei Bø | Tarjei
+Kristin Harila | Harila
+Mats Zuccarello | Zuccarello
+Jørgen Strand Larsen | Strand Larsen
+Leo Skiri Østigård | Østigård, Ostigard
+Nicholas Mickelson | Mickelson
+Gustav Iden | Iden
+Ingrid Landmark Tandrevold | Tandrevold
+Nora Mørk | Mørk, Mork
+Fredrik Aursnes | Aursnes
+Dennis Hauger | Hauger
+Amalie Iuel | Iuel
+Henrik Ingebrigtsen | Henrik
+Emil Iversen | Iversen
+Filip Ingebrigtsen | Filip
+Christian Sørum | Sørum, Sorum
+Sander Berge | Berge
+Marit Bjørgen | Bjørgen, Bjorgen
+Marcus Holmgren Pedersen | Holmgren Pedersen
+Atle Lie McGrath | McGrath
+Anders Mol | Mol
+Kristoffer Ajer | Ajer
+Mohamed Elyounoussi | Elyounoussi
+Ole Einar Bjørndalen | Bjørndalen, Bjorndalen
+Sander Sagosen | Sagosen
+Kristian Thorstvedt | Thorstvedt
+Sturla Holm Lægreid | Lægreid, Laegreid`
+};
+const INSTA={
+  id:'instagram',
+  name:"Instagram – flest følgere (personer)",
+  source:"Wikipedia: List of most-followed Instagram accounts, juni 2026. Bare personer; selskaper, klubber og organisasjoner (Instagram, Nike, Real Madrid, NASA osv.) er fjernet. Like tall deler plass.",
+  ranks:[1, 2, 3, 4, 4, 6, 7, 8, 9, 10, 11, 12, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 32, 32, 35, 36, 37, 38, 39, 40, 41, 42],
+  text:`Cristiano Ronaldo | CR7, Ronaldo
+Lionel Messi | Messi, Leo Messi
+Selena Gomez
+Dwayne Johnson | The Rock
+Kylie Jenner
+Ariana Grande
+Kim Kardashian
+Beyoncé | Beyonce
+Khloé Kardashian | Khloe Kardashian
+Justin Bieber
+Kendall Jenner
+Taylor Swift
+Virat Kohli
+Neymar | Neymar Jr
+Jennifer Lopez | J.Lo, JLo
+Kourtney Kardashian
+Miley Cyrus
+Katy Perry
+Zendaya
+Kevin Hart
+Cardi B
+LeBron James | LeBron
+Demi Lovato
+Rihanna
+Chris Brown
+Drake
+Kylian Mbappé | Mbappe
+Ellen DeGeneres | Ellen
+Billie Eilish
+Lisa | Lalisa Manobal
+Narendra Modi | Modi
+Gal Gadot
+Vin Diesel
+Shakira
+Shraddha Kapoor
+Priyanka Chopra
+Jennie | Jennie Kim
+Dua Lipa
+MrBeast | Mr Beast, Jimmy Donaldson
+David Beckham | Beckham
+Snoop Dogg
+Alia Bhatt`
+};
+const FORBES={
+  id:'sports-teams-value',
+  name:"Idrettslag – høyest verdi",
+  source:"Forbes 2025 (topp 50), via Wikipedia. Verdi i US-dollar. Like verdier deler plass og poeng.",
+  ranks:[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 12, 13, 14, 15, 15, 17, 18, 18, 20, 21, 21, 23, 24, 24, 26, 26, 28, 29, 30, 31, 32, 33, 34, 34, 34, 37, 38, 38, 40, 40, 42, 43, 43, 45, 46, 47, 48, 48, 48],
+  text:`Dallas Cowboys | Cowboys
+Golden State Warriors | Warriors, Golden State
+Los Angeles Rams | LA Rams, Rams
+New York Giants | NY Giants, Giants
+Los Angeles Lakers | LA Lakers, Lakers
+New York Knicks | Knicks
+New England Patriots | Patriots
+San Francisco 49ers | 49ers, Niners
+Philadelphia Eagles | Eagles
+Chicago Bears | Bears
+New York Yankees | Yankees
+New York Jets | Jets
+Las Vegas Raiders | Raiders
+Washington Commanders | Commanders
+Los Angeles Clippers | Clippers
+Miami Dolphins | Dolphins
+Houston Texans | Texans
+Denver Broncos | Broncos
+Los Angeles Dodgers | Dodgers
+Real Madrid
+Boston Celtics | Celtics
+Seattle Seahawks | Seahawks
+Green Bay Packers | Packers
+Manchester United | Man United, Man Utd
+Tampa Bay Buccaneers | Buccaneers, Bucs
+Ferrari | Scuderia Ferrari
+Pittsburgh Steelers | Steelers
+Cleveland Browns | Browns
+Atlanta Falcons | Falcons
+Tennessee Titans | Titans
+Minnesota Vikings | Vikings
+Kansas City Chiefs | Chiefs
+Baltimore Ravens | Ravens
+Chicago Bulls | Bulls
+Los Angeles Chargers | Chargers
+Mercedes | Mercedes F1
+Buffalo Bills | Bills
+Houston Rockets | Rockets
+Indianapolis Colts | Colts
+Carolina Panthers | Panthers
+Miami Heat | Heat
+FC Barcelona | Barcelona, Barca
+Jacksonville Jaguars | Jaguars
+Brooklyn Nets | Nets
+Arizona Cardinals | Cardinals
+Philadelphia 76ers | 76ers, Sixers
+Phoenix Suns | Suns
+Detroit Lions | Lions
+Liverpool
+Toronto Raptors | Raptors`
+};
+const CITIES={
+  id:'city-pop',
+  name:"Byer – flest innbyggere",
+  source:"FN, World Urbanization Prospects 2025 (anslag for 2026), via Worldometer. Teller hele byområdet, med FNs nye definisjon, så noen uventede byer (f.eks. Hajipur og Kozhikode i India) er med.",
+  text:`Jakarta
+Dhaka | Dacca
+Tokyo | Tōkyō
+New Delhi | Delhi, Ny-Delhi
+Shanghai
+Guangzhou | Kanton, Canton
+Kairo | Cairo
+Manila
+Kolkata | Calcutta, Kalkutta
+Seoul
+Karachi
+Mumbai | Bombay
+São Paulo | Sao Paulo
+Bangkok
+Mexico by | Mexico City, Ciudad de Mexico
+Beijing | Peking
+Lahore
+Istanbul
+Moskva | Moscow
+Ho Chi Minh-byen | Ho Chi Minh City, Saigon
+Buenos Aires
+Shenzhen
+New York | New York City, NYC
+Bengaluru | Bangalore
+Lagos
+Osaka
+Los Angeles | LA
+Luanda
+Chennai | Madras
+Kinshasa
+Bogotá | Bogota
+Lima
+London | Londres
+Hajipur
+Rio de Janeiro | Rio
+Paris
+Hyderabad
+Teheran | Tehran
+Taipei
+Bandung
+Kuala Lumpur | KL
+Dar es Salaam
+Suzhou
+Ahmedabad
+Hangzhou
+Alexandria
+Tianjin
+Wuhan
+Johannesburg | Joburg
+Nagoya
+Chongqing
+Riyadh | Ar-Riyad
+Surat
+Khartoum
+Addis Abeba | Addis Ababa
+Pune
+Surabaya
+Nanjing
+Santiago | Santiago de Chile
+Abidjan
+Amman
+Chaozhou
+Bagdad | Baghdad
+Nairobi
+Kozhikode | Calicut
+Chengdu
+Onitsha
+Kabul
+Shenyang
+Accra
+Yangon | Rangoon
+Faisalabad
+Madrid
+Toronto
+Mashhad
+Dubai
+Colombo | Sri Jayawardenepura Kotte
+Yaoundé | Yaounde
+Xi'an | Xian
+Kochi | Cochin
+Lucknow
+Hanoi
+Chattogram | Chittagong
+Kampala
+Singapore
+Islamabad
+Kano
+Zhengzhou
+Hefei
+St. Petersburg | Sankt Petersburg, Saint Petersburg
+Hongkong | Hong Kong
+Santo Domingo
+Cape Town | Kapp, Kappstaden
+Mogadishu
+Casablanca
+Damaskus | Damascus
+Bamako
+Harbin
+Kumasi
+Jeddah | Jidda`
+};
+const VISITS={
+  id:'city-visitors',
+  name:"Byer – flest utenlandske turister",
+  source:"Euromonitor 2018 (siste komplette topp 100 som er offentlig), via Wikipedia: List of cities by international visitors. Teller bare besøkende fra utlandet. I 2025 var topp 10: Bangkok, Hongkong, London, Macao, Istanbul, Dubai, Mekka, Antalya, Paris, Kuala Lumpur.",
+  ranks:[1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 59, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 82, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 97, 99, 100],
+  text:`Hongkong | Hong Kong
+Bangkok
+London
+Macao | Macau
+Singapore
+Paris
+Dubai
+New York | New York City, NYC
+Kuala Lumpur | KL
+Istanbul
+New Delhi | Delhi
+Antalya
+Shenzhen
+Mumbai | Bombay
+Palma de Mallorca | Palma, Mallorca
+Phuket
+Roma | Rome
+Tokyo
+Pattaya
+Taipei
+Mekka | Mecca
+Guangzhou | Kanton
+Praha | Prague, Praag
+Medina
+Seoul
+Amsterdam
+Agra
+Miami
+Osaka
+Las Vegas | Vegas
+Shanghai
+Ho Chi Minh-byen | Ho Chi Minh City, Saigon
+Denpasar | Bali
+Barcelona
+Los Angeles | LA
+Milano | Milan
+Chennai | Madras
+Wien | Vienna
+Johor Bahru
+Jaipur
+Cancún | Cancun
+Berlin
+Athen | Athens
+Orlando
+Moskva | Moscow
+Venezia | Venice, Venedig
+Madrid
+Ha Long | Halong
+Riyadh
+Dublin
+Firenze | Florence
+Jerusalem
+Hanoi
+Toronto
+Johannesburg
+Sydney
+München | Munich, Munchen
+Jakarta
+Beijing | Peking
+St. Petersburg | Sankt Petersburg
+Brussel | Brussels, Bruxelles
+Budapest
+Napoli | Naples, Neapel
+Lisboa | Lisbon, Lisbon
+Dammam
+Penang
+Heraklion | Iraklion
+Kyoto
+Zhuhai
+Vancouver
+Chiang Mai
+København | Copenhagen, Kobenhavn
+San Francisco
+Melbourne
+Warszawa | Warsaw
+Marrakech | Marrakesh
+Kolkata | Calcutta
+Cebu
+Auckland
+Tel Aviv
+Guilin
+Honolulu
+Hurghada
+Kraków | Krakow
+Muğla | Mugla, Bodrum, Marmaris
+Buenos Aires
+Chiba
+Frankfurt
+Stockholm
+Lima
+Da Nang
+Batam
+Nice
+Fukuoka
+Abu Dhabi
+Jeju
+Porto
+Rhodos | Rhodes
+Rio de Janeiro | Rio
+Krabi`
+};
+const LIFE={
+  id:'country-life',
+  name:"Land – høyest forventet levealder",
+  source:"FN, World Population Prospects (2026-anslag) via Worldometer. Forventet levealder ved fødsel, begge kjønn. Bare selvstendige land (Taiwan og Kosovo er med). Like tall deler plass og poeng.",
+  ranks:[1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9, 12, 12, 14, 14, 16, 16, 18, 19, 20, 20, 20, 23, 24, 24, 24, 27, 27, 29, 29, 29, 32, 33, 34, 35, 35, 35, 35, 39, 40, 41, 42, 43, 44, 44, 46, 47, 48, 49, 50, 51, 52, 53, 53, 53, 56, 56, 58, 58, 58, 61, 61, 63, 64, 65, 66, 66, 68, 69, 70, 71, 72, 72, 74, 75, 75, 75, 78, 79, 79, 81, 82, 83, 84, 85, 86, 87, 88, 88, 90, 91, 91, 91, 91, 91, 96, 97, 98, 99, 99, 101, 101, 103],
+  text:`Monaco
+San Marino
+Japan
+Sør-Korea | South Korea, Korea
+Andorra
+Sveits | Switzerland
+Australia
+Italia | Italy
+Singapore
+Spania | Spain
+Liechtenstein
+Malta
+Norge | Norway
+Sverige | Sweden
+Frankrike | France
+Vatikanstaten | Vatikanet, Vatican
+De forente arabiske emirater | Forente arabiske emirater, UAE, Emiratene
+Island | Iceland
+Canada | Kanada
+Irland | Ireland
+Israel
+Portugal
+Qatar
+Luxembourg
+Nederland | Netherlands, Holland
+Belgia | Belgium
+New Zealand
+Østerrike | Austria
+Finland
+Hellas | Greece
+Danmark | Denmark
+Kypros | Cyprus
+Slovenia
+Tyskland | Germany
+Storbritannia | United Kingdom, UK, England
+Bahrain
+Maldivene | Maldives
+Chile
+Costa Rica
+Taiwan
+Kuwait
+Oman
+Tsjekkia | Czech Republic, Czechia
+Panama
+Albania
+USA | United States, Amerika, US
+Estland | Estonia
+Saudi-Arabia | Saudi Arabia
+Polen | Poland
+Kroatia | Croatia
+Kina | China
+Slovakia
+Cuba
+Uruguay
+Kosovo
+Bosnia-Hercegovina | Bosnia, Bosnia and Herzegovina
+Tyrkia | Turkey, Türkiye
+Jordan
+Peru
+Colombia
+Iran
+Libanon | Lebanon
+Antigua og Barbuda | Antigua and Barbuda
+Sri Lanka
+Ecuador
+Argentina
+Nord-Makedonia | North Macedonia, Makedonia
+Montenegro
+Ungarn | Hungary
+Serbia
+Malaysia
+Tunisia
+Thailand
+Algerie | Algeria
+Barbados
+Latvia
+Kapp Verde | Cape Verde, Kapp Verde-øyene
+Litauen | Lithuania
+Romania
+Brasil | Brazil
+Armenia
+Bulgaria
+Marokko | Morocco
+Brunei
+Grenada
+Mexico | Mexiko
+Bangladesh
+Mauritius
+Nicaragua
+Libya
+Vietnam
+Ukraina | Ukraine
+Bahamas
+Georgia
+Belarus | Hviterussland
+Aserbajdsjan | Azerbaijan
+Kasakhstan | Kazakhstan
+Paraguay
+Den dominikanske republikk | Dominikanske republikk, Dominican Republic
+Belize
+Surinam | Suriname
+Nord-Korea | North Korea
+Trinidad og Tobago | Trinidad and Tobago`
+};
+const F1POLES10={
+  id:'f1-poles-2010',
+  name:'F1 – flest pole positions siden 2010',
+  source:"Pole positions fra og med 2010-sesongen til og med Brasil GP 2026. Karrieretall etter 2025 (The Race: Hamilton 104, Verstappen 48, Leclerc 27, Norris 15, Russell 7) pluss 2026-polene fra formula1.com (Hamilton 1, Verstappen 2, Norris 4, Russell 5, Antonelli 7, Gasly 1), minus poler før 2010. Tall: Hamilton 88, Vettel 52, Verstappen 50, Rosberg 30, Leclerc 27, Bottas 20, Norris 19, Russell 12, Webber 12. Poler før 2010 som er trukket fra (Hamilton 17, Alonso 18, Räikkönen 16, Massa 15, Vettel 5, Button 5, Webber 1). Like mange poler deler plass og poeng.",
+  ranks:[1,2,3,4,5,6,7,8,8,10,11,11,13,14,14,14,17,18,18,18,18,18,18],
+  text:`Lewis Hamilton
+Sebastian Vettel
+Max Verstappen
+Nico Rosberg
+Charles Leclerc
+Valtteri Bottas
+Lando Norris
+George Russell
+Mark Webber
+Andrea Kimi Antonelli | Kimi Antonelli, Antonelli
+Oscar Piastri
+Carlos Sainz | Carlos Sainz Jr, Sainz Jr
+Fernando Alonso
+Jenson Button
+Daniel Ricciardo
+Sergio Pérez | Checo
+Kimi Räikkönen | Raikkonen, Iceman
+Felipe Massa
+Nico Hülkenberg | Hulkenberg, Hulk
+Pastor Maldonado
+Lance Stroll
+Kevin Magnussen | K-Mag
+Pierre Gasly`
+};
+const F1WINS00={
+  id:'f1-wins-2000',
+  name:'F1 – flest Grand Prix-seire siden 2000',
+  source:"Seire fra og med 2000-sesongen til og med Mexico GP 2026. Karrieretall fra Wikipedia (List of Formula One Grand Prix winners) og 2026-resultater fra formula1points.com, minus seire før 2000 (M. Schumacher 35, Häkkinen 14, Coulthard 6). Tall: Hamilton 106, Verstappen 74, M. Schumacher 56, Vettel 53, Alonso 32, Rosberg 23, Räikkönen 21, Button 15, Norris 13. Alle 31 førere som har vunnet i perioden. Like mange seire deler plass og poeng.",
+  ranks:[1,2,3,4,5,6,7,8,9,10,10,12,13,13,13,13,17,17,19,19,21,21,21,24,25,26,26,26,26,26,26],
+  text:`Lewis Hamilton
+Max Verstappen
+Michael Schumacher | Schumacher
+Sebastian Vettel
+Fernando Alonso
+Nico Rosberg
+Kimi Räikkönen | Raikkonen, Iceman
+Jenson Button
+Lando Norris
+Rubens Barrichello
+Felipe Massa
+Valtteri Bottas
+Charles Leclerc
+Oscar Piastri
+Andrea Kimi Antonelli | Kimi Antonelli, Antonelli
+Mark Webber
+George Russell
+Daniel Ricciardo
+David Coulthard
+Juan Pablo Montoya
+Mika Häkkinen | Hakkinen
+Ralf Schumacher
+Sergio Pérez | Checo
+Carlos Sainz | Carlos Sainz Jr, Sainz Jr
+Giancarlo Fisichella | Fisico
+Jarno Trulli
+Robert Kubica
+Heikki Kovalainen
+Pastor Maldonado
+Pierre Gasly
+Esteban Ocon`
+};
+const SERIEAGOALS={
+  id:'seriea-goals',
+  name:"Serie A – flest mål gjennom tidene",
+  source:"Wikipedia: List of Serie A players with 100 or more goals (per 24. mai 2026, etter 2025/26). Alle med 100+ Serie A-mål, 93 spillere. Like mange mål deler plass og poeng.",
+  ranks:[1, 2, 3, 4, 4, 6, 7, 8, 9, 10, 10, 10, 13, 14, 15, 16, 17, 18, 19, 20, 21, 21, 21, 21, 25, 25, 27, 27, 29, 30, 31, 31, 31, 31, 35, 36, 37, 38, 39, 40, 40, 42, 42, 44, 44, 44, 47, 48, 49, 49, 51, 52, 53, 53, 53, 56, 57, 58, 59, 60, 61, 61, 63, 64, 64, 66, 66, 68, 68, 70, 70, 70, 70, 74, 74, 76, 76, 78, 78, 80, 81, 81, 83, 84, 84, 84, 84, 88, 88, 88, 91, 92, 92],
+  text:`Silvio Piola
+Francesco Totti | Totti
+Gunnar Nordahl | Nordahl
+Giuseppe Meazza | Meazza
+José Altafini | Jose Altafini, Altafini
+Antonio Di Natale | Di Natale
+Roberto Baggio | Baggio
+Ciro Immobile | Immobile
+Kurt Hamrin | Hamrin
+Giuseppe Signori | Beppe Signori, Signori
+Alessandro Del Piero | Del Piero
+Alberto Gilardino | Gilardino
+Gabriel Batistuta | Batistuta, Batigol
+Fabio Quagliarella | Quagliarella
+Giampiero Boniperti | Boniperti
+Amedeo Amadei
+Giuseppe Savoldi
+Guglielmo Gabetto
+Roberto Boninsegna | Boninsegna
+Luca Toni | Toni
+Zlatan Ibrahimović | Zlatan, Ibrahimovic
+Gigi Riva | Luigi Riva
+Filippo Inzaghi | Pippo Inzaghi, Inzaghi
+Roberto Mancini | Mancini
+Luís Vinício | Vinicio
+Carlo Reguzzoni
+István Nyers | Istvan Nyers
+Hernán Crespo | Hernan Crespo, Crespo
+Adriano Bassetto
+Omar Sívori | Sivori
+Christian Vieri | Bobo Vieri, Vieri
+Benito Lorenzi
+Marco Di Vaio | Di Vaio
+Paolo Pulici | Pulici
+Vincenzo Montella | Montella
+John Hansen
+Enrico Chiesa
+Sergio Brighenti
+Roberto Pruzzo | Pruzzo
+Lautaro Martínez | Lautaro, Lautaro Martinez
+Alessandro Altobelli | Altobelli
+Felice Borel
+Paulo Dybala | Dybala
+Ezio Pascutti
+Domenico Berardi | Berardi
+Francesco Graziani | Graziani
+Roberto Bettega | Bettega
+Gianni Rivera | Rivera
+Andriy Shevchenko | Shevchenko, Sheva
+Duván Zapata | Duvan Zapata
+Gonzalo Higuaín | Higuain, Pipita
+Pietro Ferraris
+David Trezeguet | Trezeguet
+Gianluca Vialli | Vialli
+Renzo Burini
+Mauro Icardi | Icardi
+Cristiano Lucarelli | Lucarelli
+Ettore Puricelli
+Gino Pivatelli
+Abel Balbo | Balbo
+Andrea Belotti | Belotti
+Alessandro Mazzola | Sandro Mazzola, Mazzola
+Giampaolo Pazzini | Pazzini
+Dries Mertens | Mertens
+Nicola Amoruso | Amoruso
+Edinson Cavani | Cavani
+Sergio Pellissier | Pellissier
+Riccardo Carapellese
+Antonio Cassano | Cassano
+Lorenzo Bettini
+Carlo Galli
+Giovanni Ferrari
+Giuseppe Baldini
+Angelo Schiavio
+Bruno Giordano
+Aldo Boffi
+Eddie Firmani
+Edin Džeko | Dzeko
+Dino Da Costa
+Antonio Vojak
+Pietro Anastasi | Anastasi
+Gino Armano
+Gino Cappello
+Fabrizio Miccoli | Miccoli
+Adrian Mutu | Mutu
+Luis Muriel | Muriel
+Sergio Clerici
+Oliver Bierhoff | Bierhoff
+Tommaso Rocchi | Rocchi
+Pietro Paolo Virdis | Virdis
+Goran Pandev | Pandev
+Pierino Prati
+Marek Hamšík | Hamsik`
+};
+const LIGUE1GOALS={
+  id:'ligue1-goals',
+  name:"Ligue 1 – flest mål gjennom tidene",
+  source:"Wikipedia: List of Ligue 1 top scorers (per aug. 2026). Alle med 100+ mål i Division 1/Ligue 1 siden 1932, 93 spillere. Like mange mål deler plass og poeng.",
+  ranks:[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 12, 13, 14, 15, 16, 16, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 28, 30, 30, 32, 33, 34, 34, 36, 37, 38, 38, 40, 41, 41, 43, 44, 45, 45, 45, 48, 48, 48, 51, 52, 53, 53, 53, 53, 53, 58, 59, 60, 60, 60, 63, 63, 65, 66, 66, 68, 69, 69, 69, 69, 73, 73, 75, 75, 77, 77, 77, 77, 81, 81, 81, 81, 81, 81, 87, 87, 87, 87, 91, 91, 91],
+  text:`Delio Onnis | Onnis
+Bernard Lacombe | Lacombe
+Hervé Revelli | Herve Revelli
+Roger Courtois
+Thadée Cisowski | Cisowski
+Roger Piantoni | Piantoni
+Kylian Mbappé | Mbappe
+Joseph Ujlaki
+Fleury Di Nallo | Di Nallo
+Carlos Bianchi
+Gunnar Andersson
+Hassan Akesbi
+Jean Baratte
+Just Fontaine | Fontaine
+Alain Giresse | Giresse
+Alexandre Lacazette | Lacazette
+Wissam Ben Yedder | Ben Yedder
+André Guy
+Désiré Koranyi | Koranyi
+Jean-Pierre Papin | Papin, JPP
+Jacky Vergnes
+Josip Skoblar | Skoblar
+Lucien Cossou
+Dominique Rocheteau | Rocheteau
+Rachid Mekhloufi | Mekhloufi
+Pauleta
+Yvon Douis
+Michel Platini | Platini
+Stéphane Bruey
+Edinson Cavani | Cavani
+Sonny Anderson
+Salif Keïta | Salif Keita
+Hector De Bourgoing
+Jacques Foix
+Yannick Stopyra | Stopyra
+Henri Hiltl
+Bernard Zénier | Zenier
+François M'Pelé | M'Pele, Mpele
+Gérard Soler | Soler
+Alberto Muro
+Jean Grumellon
+Lilian Laslandes | Laslandes
+Joseph Yegba Maya
+Bafétimbi Gomis | Gomis
+Henri Baillot
+Ernest Schultz
+René Gardien
+André Simonyi
+François Félix
+Serge Chiesa
+Jean Vincent
+Oskar Rohr
+Nestor Combin | Combin
+Didier Couécou
+Bernard Genghini | Genghini
+Georges Lech
+Dominique Rustichelli
+Ginès Liron
+Pierre Sinibaldi
+Zlatan Ibrahimović | Zlatan, Ibrahimovic
+Charly Loubet
+Maryan Wisniewski
+Éric Pécout | Eric Pecout
+André Strappe
+Bernard Blanchet
+Claude Papi
+Albert Emon
+Henri Skiba
+Pierre Flamion
+Albert Gemmrich
+Léon Deladerrière
+Michel Stievenard
+Édouard Kargu
+Daniel Xuereb
+Bernard Rahis
+Alain Caveglia
+Robert Pintenat
+Abdelkrim Merry
+Dimitri Payet | Payet
+François Brisson
+Philippe Piat
+Marc Berdoll
+André-Pierre Gignac | Gignac, APG
+Mustapha Dahleb | Dahleb
+Philippe Vercruysse
+Jimmy Briand | Briand
+Vahid Halilhodžić | Halilhodzic
+Kevin Gameiro | Gameiro
+Victor Nurenberg
+Patrick Revelli
+Philippe Gondet
+Mamadou Niang | Niang
+Florian Thauvin | Thauvin`
+};
+const PLTABLE={
+  id:'pl-alltime-table',
+  name:"Premier League – evighetstabellen",
+  source:"Footballrates: All-Time Premier League Table, alle 51 klubber som har spilt i PL siden 1992, inkludert høsten 2026. Like poeng deler plass.",
+  text:`Manchester United | Man United, Man Utd, United
+Arsenal
+Liverpool
+Chelsea
+Tottenham Hotspur | Tottenham, Spurs
+Manchester City | Man City, City
+Everton
+Newcastle United | Newcastle
+Aston Villa | Villa
+West Ham United | West Ham
+Southampton
+Blackburn Rovers | Blackburn
+Leeds United | Leeds
+Fulham
+Leicester City | Leicester
+Crystal Palace | Palace
+Sunderland
+Middlesbrough | Boro
+Bolton Wanderers | Bolton
+Wolverhampton Wanderers | Wolves
+West Bromwich Albion | West Brom, WBA
+Stoke City | Stoke
+Brighton & Hove Albion | Brighton
+Nottingham Forest | Forest
+Bournemouth | AFC Bournemouth
+Coventry City | Coventry
+Norwich City | Norwich
+Sheffield Wednesday
+Wimbledon
+Burnley
+Charlton Athletic | Charlton
+Wigan Athletic | Wigan
+Swansea City | Swansea
+Queens Park Rangers | QPR
+Birmingham City | Birmingham
+Portsmouth
+Watford
+Derby County | Derby
+Brentford
+Ipswich Town | Ipswich
+Sheffield United
+Hull City | Hull
+Reading
+Oldham Athletic | Oldham
+Cardiff City | Cardiff
+Bradford City | Bradford
+Huddersfield Town | Huddersfield
+Blackpool
+Barnsley
+Swindon Town | Swindon
+Luton Town | Luton`
+};
+const SERIEATABLE={
+  id:'seriea-alltime-table',
+  name:"Serie A – evighetstabellen",
+  source:"RSSSF: Serie A All-Time Table 1929/30–2025/26, topp 50 av 68 klubber. RSSSF regner 2 poeng for seier gjennom hele historien, og trekker fra poengstraffer. Like poeng deler plass.",
+  text:`Juventus | Juve
+Inter | Inter Milan, Internazionale
+Milan | AC Milan
+Roma | AS Roma
+Fiorentina
+Napoli
+Lazio
+Torino
+Bologna
+Sampdoria
+Atalanta
+Genoa
+Udinese
+Cagliari
+Parma
+Hellas Verona | Verona
+Palermo
+Vicenza | Lanerossi Vicenza
+Bari
+Triestina
+Brescia
+Chievo | Chievo Verona
+SPAL | Spal
+Lecce
+Livorno
+Catania
+Padova
+Empoli
+Como
+Sassuolo
+Ascoli
+Perugia
+Modena
+Alessandria
+Novara
+Venezia
+Pro Patria
+Cesena
+Foggia
+Siena
+Avellino
+Reggina
+Lucchese
+Piacenza
+Cremonese
+Sampierdarenese
+Mantova
+Pisa
+Pro Vercelli
+Catanzaro`
+};
+const BUNDESTABLE={
+  id:'bundesliga-alltime-table',
+  name:"Bundesliga – evighetstabellen",
+  source:"Wikipedia: All-time Bundesliga table, 1963/64–2025/26 (3 poeng for seier gjennom hele historien), topp 50 av 58 klubber. Like poeng deler plass.",
+  text:`Bayern München | Bayern Munich, Bayern
+Borussia Dortmund | Dortmund, BVB
+Werder Bremen | Werder, Bremen
+VfB Stuttgart | Stuttgart
+Borussia Mönchengladbach | Gladbach, Monchengladbach
+Hamburger SV | Hamburg, HSV
+Eintracht Frankfurt | Frankfurt
+Bayer Leverkusen | Leverkusen
+Schalke 04 | Schalke
+1. FC Köln | Köln, Koln, Cologne
+1. FC Kaiserslautern | Kaiserslautern
+Hertha BSC | Hertha, Hertha Berlin
+VfL Bochum | Bochum
+VfL Wolfsburg | Wolfsburg
+1. FC Nürnberg | Nürnberg, Nurnberg
+Hannover 96 | Hannover
+MSV Duisburg | Duisburg
+SC Freiburg | Freiburg
+Fortuna Düsseldorf | Düsseldorf, Dusseldorf
+Karlsruher SC | Karlsruhe, KSC
+Eintracht Braunschweig | Braunschweig
+1860 München | 1860 Munich, TSV 1860
+Mainz 05 | Mainz
+TSG Hoffenheim | Hoffenheim
+Arminia Bielefeld | Bielefeld
+RB Leipzig | Leipzig
+FC Augsburg | Augsburg
+KFC Uerdingen | Uerdingen
+Hansa Rostock | Rostock
+Union Berlin | Union
+FC St. Pauli | St. Pauli
+Waldhof Mannheim | Mannheim
+Kickers Offenbach | Offenbach
+Rot-Weiss Essen | Essen
+Energie Cottbus | Cottbus
+Alemannia Aachen | Aachen
+Wattenscheid 09 | Wattenscheid
+1. FC Saarbrücken | Saarbrücken
+Dynamo Dresden | Dresden
+Rot-Weiß Oberhausen | Oberhausen
+Darmstadt 98 | Darmstadt
+Wuppertaler SV | Wuppertal
+1. FC Heidenheim | Heidenheim
+Borussia Neunkirchen | Neunkirchen
+FC 08 Homburg | Homburg
+SpVgg Unterhaching | Unterhaching
+Stuttgarter Kickers
+FC Ingolstadt | Ingolstadt
+SC Paderborn | Paderborn
+Tennis Borussia Berlin | Tennis Borussia`
+};
+const LALIGATABLE={
+  id:'laliga-alltime-table',
+  name:"La Liga – evighetstabellen",
+  source:"Wikipedia (La Liga records and statistics) til og med 2023/24, pluss poengene fra sluttabellene i 2024/25 og 2025/26 (Sports Mole). Topp 50 klubber. Like poeng deler plass.",
+  ranks:[1, 2, 3, 4, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50],
+  text:`Real Madrid
+Barcelona | Barca, Barça, FC Barcelona
+Atlético Madrid | Atletico, Atleti
+Valencia
+Athletic Bilbao | Athletic Club, Bilbao
+Sevilla
+Espanyol
+Real Sociedad | Sociedad
+Real Betis | Betis
+Celta Vigo | Celta
+Real Zaragoza | Zaragoza
+Deportivo La Coruña | Deportivo, Depor
+Osasuna
+Real Valladolid | Valladolid
+Villarreal
+Racing Santander | Racing
+Mallorca
+Sporting Gijón | Sporting
+Málaga | Malaga
+Real Oviedo | Oviedo
+Las Palmas
+Getafe
+Rayo Vallecano | Rayo
+Granada
+Alavés | Alaves
+Elche
+Levante
+Hércules | Hercules
+Tenerife
+Cádiz | Cadiz
+Real Murcia | Murcia
+Salamanca
+Almería | Almeria
+Sabadell
+Eibar
+Girona
+Logroñés | Logrones
+Castellón | Castellon
+Albacete
+Córdoba | Cordoba
+Leganés | Leganes
+Compostela
+Recreativo Huelva | Recreativo
+Burgos
+Pontevedra
+Numancia
+Arenas Club | Arenas
+Real Burgos
+Gimnàstic | Nastic, Gimnastic
+Extremadura`
+};
+const CG_RMA={
+  id:'club-goals-rma',
+  name:"Real Madrid – flest mål gjennom tidene",
+  source:"Wikipedia: List of Real Madrid CF players, offisielle kamper (liga, cup, Europa, klubb-VM), per 4. sept. 2026. Like mange mål deler plass og poeng.",
+  ranks:[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 19, 21, 21, 23, 24, 25, 25, 27, 28, 29, 29, 31, 32, 33, 34, 34, 36, 36, 38, 38, 40, 40, 42, 43, 44, 45, 45, 45, 45, 45, 50, 50],
+  text:`Cristiano Ronaldo | CR7
+Karim Benzema
+Raúl | Raul, Raúl González
+Alfredo Di Stéfano | Di Stefano
+Santillana
+Ferenc Puskás | Puskas
+Hugo Sánchez | Hugo Sanchez
+Paco Gento | Gento
+Pirri
+Emilio Butragueño | Butragueno, El Buitre
+Amancio
+Míchel | Michel
+Vinícius Júnior | Vinicius, Vini, Vini Jr
+Fernando Hierro
+Pahiño | Pahino
+Juanito
+Gonzalo Higuaín | Higuain, Pipita
+Gareth Bale
+Luis Molowny
+Ronaldo Nazário | R9, Ronaldo Nazario
+Sergio Ramos
+Iván Zamorano | Zamorano
+Fernando Morientes
+Sabino Barinaga
+Pruden
+Kylian Mbappé | Mbappe
+Héctor Rial | Hector Rial
+Manuel Alday
+Joseíto | Joseito
+Guti
+Ramón Grosso
+Rodrygo
+Roberto Carlos
+Chus Alonso
+Roque Olsen
+Ruud van Nistelrooy | van Nistelrooy, RVN
+Luis Regueiro
+Marco Asensio
+Roberto Martínez
+Jaime Lazcano
+Manuel Velázquez
+Luís Figo | Figo
+Jorge Valdano
+Isco
+Uli Stielike
+Francisco Aguilar
+Enrique Mateos
+Gaspar Rubio
+Fernando Sañudo
+Davor Šuker | Suker
+Zinedine Zidane | Zidane, Zizou`
+};
+const CG_FCB={
+  id:'club-goals-fcb',
+  name:"Barcelona – flest La Liga-mål gjennom tidene",
+  source:"Wikipedia: List of FC Barcelona players, per 21. des. 2025. Kilden har bare seriemål, så lista teller La Liga-mål, ikke alle turneringer. Like mange mål deler plass og poeng.",
+  ranks:[1, 2, 3, 4, 5, 6, 7, 8, 8, 10, 11, 12, 13, 14, 14, 14, 17, 18, 19, 20, 21, 21, 23, 24, 24, 26, 27, 27, 29, 30, 31, 32, 33, 34, 34, 36, 36, 36, 36, 40, 41, 42, 43, 44, 44, 46, 46, 48, 48, 48, 48],
+  text:`Lionel Messi | Leo Messi
+César Rodríguez | César, Cesar
+Luis Suárez | Suarez
+László Kubala | Kubala
+Samuel Eto'o | Etoo
+Patrick Kluivert
+Estanislao Basora | Basora
+Josep Escolà | Escola
+Rivaldo
+Hristo Stoichkov | Stoichkov
+Carles Rexach | Charly Rexach
+Robert Lewandowski | Lewa
+Evaristo de Macedo | Evaristo
+Justo Tejada
+Juan Manuel Asensi | Asensi
+Luis Enrique
+José Mari Bakero | Bakero
+Ronaldinho
+Neymar | Neymar Jr
+Ronald Koeman
+Bernd Schuster
+Txiki Begiristain | Begiristain
+Eulogio Martínez
+Luis Suárez Miramontes | Suárez Miramontes
+José Antonio Zaldúa | Zaldua
+Julio Salinas
+Xavi | Xavi Hernández
+Pedro
+Eduardo Manchón | Manchon
+Cayetano Ré | Re
+Quini
+Ramón Villaverde | Villaverde
+José Bravo | Bravo
+Francisco José Carrasco | Lobo Carrasco
+Javier Saviola | Saviola
+Guillermo Amor | Amor
+Marcial Pina | Marcial
+Johan Cruyff | Cruyff
+Josep Maria Fusté | Fuste
+Gary Lineker | Lineker
+Chus Pereda | Pereda
+Michael Laudrup | Laudrup
+Alexis Sánchez | Alexis
+Josep Seguer | Seguer
+Raphinha
+Zoltán Czibor | Czibor
+Ferran Torres
+Johan Neeskens | Neeskens
+Roberto Fernández
+Andrés Iniesta | Iniesta
+Thierry Henry | Henry`
+};
+const CG_MUN={
+  id:'club-goals-mun',
+  name:"Manchester United – flest mål gjennom tidene",
+  source:"Wikipedia: List of Manchester United F.C. players (100+ kamper), alle turneringer, per 30. aug. 2026. Like mange mål deler plass og poeng.",
+  ranks:[1, 2, 3, 4, 5, 5, 7, 7, 9, 10, 11, 12, 13, 13, 15, 16, 17, 18, 19, 20, 21, 21, 23, 24, 25, 26, 27, 28, 29, 30, 31, 31, 33, 33, 35, 35, 35, 38, 39, 40, 40, 42, 43, 43, 43, 46, 47, 47, 49, 49, 49, 49],
+  text:`Wayne Rooney
+Bobby Charlton
+Denis Law
+Jack Rowley
+Dennis Viollet
+George Best
+Joe Spence
+Ryan Giggs
+Mark Hughes
+Paul Scholes
+Ruud van Nistelrooy | van Nistelrooy, RVN
+Stan Pearson
+David Herd
+Cristiano Ronaldo | CR7, Ronaldo
+Marcus Rashford
+Tommy Taylor
+Brian McClair
+Ole Gunnar Solskjær | Solskjaer, OGS
+Andy Cole | Andrew Cole
+Sandy Turnbull
+Joe Cassidy
+George Wall
+Bryan Robson
+Lou Macari
+Anthony Martial
+David Beckham
+Eric Cantona
+Enoch West
+Frank Stapleton
+Sammy McIlroy
+Brian Kidd
+Steve Coppell
+Norman Whiteside
+Tommy Reid
+Dwight Yorke
+Stuart Pearson
+Bob Donaldson
+Charlie Mitten
+Javier Hernández | Chicharito, Javier Hernandez
+Robin van Persie | RVP
+Jack Peddie
+Tommy Bamford
+Albert Quixall
+Harold Halse
+Dimitar Berbatov
+Harry Rowley
+Frank McPherson
+Jimmy Hanson
+Gordon Hill
+Steve Bruce
+Roy Keane
+Juan Mata`
+};
+const CG_ARS={
+  id:'club-goals-ars',
+  name:"Arsenal – flest mål gjennom tidene",
+  source:"Wikipedia: List of Arsenal F.C. players (100+ kamper), alle turneringer, per 27. okt. 2026. Like mange mål deler plass og poeng.",
+  ranks:[1, 2, 3, 4, 5, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 15, 17, 18, 19, 20, 21, 22, 22, 24, 25, 26, 26, 28, 29, 29, 31, 32, 33, 33, 35, 35, 35, 38, 39, 39, 41, 41, 43, 43, 45, 45, 47, 47, 49, 50, 50],
+  text:`Thierry Henry
+Ian Wright
+Cliff Bastin
+John Radford
+Jimmy Brain
+Ted Drake
+Doug Lishman
+Robin van Persie | RVP
+Joe Hulme
+David Jack
+Dennis Bergkamp
+Reg Lewis
+Alan Smith
+Jack Lambert
+Frank Stapleton
+Theo Walcott
+David Herd
+Olivier Giroud
+Joe Baker
+Paul Merson
+Don Roper
+Alan Sunderland
+Pierre-Emerick Aubameyang | Auba
+Cliff Holton
+Bukayo Saka
+Tim Coleman
+Robert Pires
+Alexis Sánchez | Alexis
+Geoff Strong
+George Graham
+Jimmy Logie
+Freddie Ljungberg
+Ray Kennedy
+Alexandre Lacazette
+George Armstrong
+Tony Woodcock
+Derek Tapscott
+Aaron Ramsey
+Emmanuel Adebayor
+Gabriel Martinelli | Martinelli
+Liam Brady
+Kevin Campbell
+Cesc Fàbregas | Fabregas
+Malcolm Macdonald | Supermac
+Charlie Buchan
+Jimmy Bloomfield
+Charlie Nicholas
+Alan Skirton
+Peter Goring
+Jon Sammels
+Alan Ball`
+};
+const CG_CHE={
+  id:'club-goals-che',
+  name:"Chelsea – flest mål gjennom tidene",
+  source:"Wikipedia: List of Chelsea F.C. players (100+ kamper), alle turneringer, per 15. juni 2026. Like mange mål deler plass og poeng.",
+  ranks:[1, 2, 3, 4, 5, 5, 7, 8, 9, 10, 11, 12, 13, 14, 14, 16, 17, 18, 19, 20, 21, 21, 23, 24, 24, 26, 26, 28, 29, 30, 30, 32, 32, 34, 35, 36, 36, 38, 39, 40, 41, 42, 43, 44, 44, 44, 44, 48, 48, 50, 50, 50],
+  text:`Frank Lampard
+Bobby Tambling
+Kerry Dixon
+Didier Drogba
+Roy Bentley
+Peter Osgood
+Jimmy Greaves
+George Mills
+Eden Hazard
+George Hilsdon
+Barry Bridges
+Tommy Baldwin
+Jimmy Floyd Hasselbaink | Hasselbaink
+Bob Whittingham
+Hughie Gallacher
+Gianfranco Zola
+Eiður Guðjohnsen | Gudjohnsen, Eidur
+Dennis Wise
+Ron Tindall
+John Terry
+Dick Spence
+Johnny McNichol
+Clive Walker
+John Hollins
+David Speedie
+Gordon Durie
+Willian
+Andrew Wilson
+Salomon Kalou
+Nicolas Anelka
+Diego Costa
+Jimmy Windridge
+Ian Hutchinson
+Peter Brabrook
+Kevin Wilson
+Frank Blunstone
+Cole Palmer
+Jack Cock
+Albert Thain
+Tore André Flo | Flo
+Gustavo Poyet | Poyet
+Harry Ford
+George Graham
+Harold Miller
+Pat Nevin
+Florent Malouda
+Fernando Torres
+Bert Murray
+John Bumstead
+Tommy Langley
+John Spencer
+Pedro`
+};
+const CG_PSG={
+  id:'club-goals-psg',
+  name:"PSG – flest mål gjennom tidene",
+  source:"Wikipedia: List of Paris Saint-Germain FC players (100+ kamper og 25–99 kamper), alle turneringer, oppdatert rundt årsskiftet 2025/26. Mål scoret i 2026 mangler, så Dembélé, Barcola, Doué, Kvaratskhelia og andre i dagens tropp kan ha flere mål. Like mange mål deler plass og poeng.",
+  ranks:[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 18, 20, 21, 21, 23, 24, 24, 26, 27, 28, 29, 29, 29, 32, 32, 34, 34, 36, 37, 38, 38, 40, 40, 42, 42, 42, 42, 42, 42, 48, 48],
+  text:`Kylian Mbappé | Mbappe
+Edinson Cavani | Cavani
+Zlatan Ibrahimović | Zlatan, Ibrahimovic
+Neymar | Neymar Jr
+Pauleta
+Dominique Rocheteau | Rocheteau
+Mustapha Dahleb | Dahleb
+François M'Pelé | M'Pele, Mpele
+Ángel Di María | Di Maria
+Safet Sušić | Susic
+Raí | Rai
+Carlos Bianchi | Bianchi
+Ousmane Dembélé | Dembele
+Guillaume Hoarau | Hoarau
+George Weah | Weah
+Nenê | Nene
+Lucas Moura | Lucas
+Javier Pastore | Pastore
+Gonçalo Ramos | Goncalo Ramos
+David Ginola | Ginola
+Marquinhos
+Nambatingue Toko | Toko
+Christian André
+Luis Fernandez
+Bradley Barcola | Barcola
+Mauro Icardi | Icardi
+Péguy Luyindula | Luyindula
+Patrice Loko | Loko
+Éric Renaut | Renaut
+Dominique Bathenay | Bathenay
+Ezequiel Lavezzi | Lavezzi
+Laurent Robert
+Blaise Matuidi | Matuidi
+Marco Simone
+Lionel Messi | Leo Messi
+Boubacar Sarr
+Mevlüt Erdinç | Erdinc
+Désiré Doué | Doue
+Julio Dely Valdés | Dely Valdes
+Achraf Hakimi | Hakimi
+Christian
+Julian Draxler | Draxler
+Daniel Bravo
+Vitinha
+Christian Perez
+Jean-Pierre Dogliani | Dogliani
+Michel N'Gom
+Vincent Guérin | Guerin
+Ronaldinho`
+};
+const ESTABLE={
+  id:'eliteserien-alltime-table',
+  name:'Norsk toppdivisjon – evighetstabellen (1948–2025)',
+  source:"Øverste divisjon fra Hovedserien 1948/49 til og med Eliteserien 2025. 1963–2025: Wikipedia (All-time Eliteserien table). 1948/49–1961/62: lagt sammen fra sesongtabellene på RSSSF Norge. 2 poeng for seier før 1987, 3 poeng etter. Norgesserien 1937–48 er ikke med, fordi den var delt i 8–11 regionale puljer med over 70 lag. Like poeng deler plass.",
+  ranks:[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 42, 44, 44, 46, 47, 48, 49, 49, 51, 52, 53, 54, 55, 55, 57, 57, 59, 59, 61, 62, 63, 64, 64, 66, 66, 68, 69, 69, 71],
+  text:`Rosenborg | RBK
+Viking
+Brann
+Lillestrøm | LSK, Lillestrom
+Molde
+Vålerenga | VIF, Valerenga
+Tromsø | TIL, Tromso
+Odd | Odds BK
+Strømsgodset | Godset, Stromsgodset
+Bodø/Glimt | Glimt, Bodo Glimt
+Start | IK Start
+Fredrikstad | FFK
+Stabæk | Stabaek
+Lyn
+Skeid
+HamKam | Hamarkameratene
+Haugesund | FKH
+Moss
+Kongsvinger | KIL
+Aalesund | AaFK, Ålesund
+Bryne
+Sarpsborg 08 | Sarpsborg
+Sogndal
+Mjøndalen | Mjondalen, MIF
+Sarpsborg FK
+Sandefjord | Sandefjord Fotball
+Kristiansund | KBK
+Frigg
+Sandefjord BK
+Strømmen | Strommen
+Larvik Turn
+Steinkjer
+Eik Tønsberg | Eik, Eik-Tønsberg
+Asker
+Sparta Sarpsborg | Sparta
+Hødd | Hodd
+Ranheim
+Hønefoss | Honefoss, HBK
+Sandnes Ulf | Ulf
+Raufoss
+KFUM | KFUM Oslo
+Fyllingen
+Ørn-Horten | Ørn, Orn
+Greåker | Greaker
+Lisleby
+Fram Larvik | Fram
+Rapid Moss | Rapid
+Freidig
+Strindheim
+Årstad | Arstad
+Mjølner | Mjolner
+Varegg
+Ålgård | Algard
+Selbak
+Jerv
+Storm Skien | Storm
+Haugar
+Kvik Trondheim | Kvik
+Gjøvik-Lyn | Gjøvik Lyn
+Pors
+Vard Haugesund | Vard
+Djerv 1919 | Djerv
+Stavanger IF
+Geithus
+Sandaker
+Brage
+Kapp
+Os
+Kristiansund FK
+Snøgg | Snogg
+Nordnes`
+};
+const RENT={
+  id:'country-rent',
+  name:"Land – dyrest husleie (1-roms, Europa)",
+  source:"Global Property Guide: gjennomsnittlig månedsleie for en 1-roms leilighet i de dyreste strøkene i landets største by (f.eks. Milano, Zürich, Paris, Oslo), i euro. 33 europeiske land. Udatert, trolig 2025. Like beløp deler plass.",
+  ranks:[1, 2, 3, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33],
+  text:`Italia | Italy
+Sveits | Switzerland
+Frankrike | France
+Nederland | Netherlands, Holland
+Spania | Spain
+Danmark | Denmark
+Island | Iceland
+Irland | Ireland
+Luxembourg
+Sverige | Sweden
+Portugal
+Tyskland | Germany
+Finland
+Tsjekkia | Czech Republic, Czechia
+Hellas | Greece
+Belgia | Belgium
+Slovenia
+Østerrike | Austria
+Polen | Poland
+Malta
+Latvia
+Norge | Norway
+Litauen | Lithuania
+Slovakia
+Tyrkia | Turkey, Türkiye
+Ungarn | Hungary
+Romania
+Estland | Estonia
+Kypros | Cyprus
+Kroatia | Croatia
+Bulgaria
+Montenegro
+Nord-Makedonia | North Macedonia, Makedonia`
+};
+const ELEC={
+  id:'country-electricity-africa',
+  name:"Land – best tilgang på strøm (Afrika)",
+  source:"Verdensbanken (SE4ALL) via Index Mundi: andel av befolkningen med tilgang til elektrisitet, 2020-tall. 53 afrikanske land (Sør-Sudan mangler i kilden). Høyest andel er plass 1. Egypt, Marokko, Tunisia og Seychellene deler 1. plass med 100 %.",
+  ranks:[1, 1, 1, 1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 33, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53],
+  text:`Egypt
+Marokko | Morocco
+Tunisia
+Seychellene | Seychelles
+Algerie | Algeria
+Mauritius
+Kapp Verde | Cape Verde, Kapp Verde-øyene
+Gabon
+Komorene | Comoros
+Ghana
+Sør-Afrika | South Africa
+Eswatini | Swaziland
+São Tomé og Príncipe | Sao Tome
+Botswana
+Kenya
+Senegal
+Libya
+Elfenbenskysten | Ivory Coast, Côte d'Ivoire
+Ekvatorial-Guinea | Equatorial Guinea
+Kamerun | Cameroon
+Gambia
+Djibouti
+Namibia
+Nigeria
+Sudan
+Togo
+Zimbabwe
+Eritrea
+Etiopia | Ethiopia
+Mali
+Somalia
+Republikken Kongo | Kongo-Brazzaville, Republic of the Congo
+Lesotho
+Mauritania
+Angola
+Rwanda
+Guinea
+Zambia
+Uganda
+Benin
+Tanzania
+Madagaskar | Madagascar
+Guinea-Bissau
+Mosambik | Mozambique
+Liberia
+Sierra Leone
+Niger
+DR Kongo | Kongo-Kinshasa, Democratic Republic of the Congo, DRC
+Burkina Faso
+Den sentralafrikanske republikk | Sentralafrikanske republikk, Central African Republic, CAR
+Malawi
+Burundi
+Tsjad | Chad`
+};
+const BEDS={
+  id:'country-hospital-beds',
+  name:"Land – flest sykehussenger (Europa)",
+  source:"OECD Health at a Glance 2025: sykehussenger per 1000 innbyggere i 2023, de 30 europeiske OECD-landene. Belgia teller bare akuttsykehus og psykiatri.",
+  text:`Bulgaria
+Tyskland | Germany
+Romania
+Østerrike | Austria
+Ungarn | Hungary
+Tsjekkia | Czech Republic, Czechia
+Polen | Poland
+Slovakia
+Kroatia | Croatia
+Litauen | Lithuania
+Frankrike | France
+Belgia | Belgium
+Latvia
+Sveits | Switzerland
+Hellas | Greece
+Estland | Estonia
+Slovenia
+Luxembourg
+Portugal
+Norge | Norway
+Tyrkia | Turkey, Türkiye
+Italia | Italy
+Irland | Ireland
+Spania | Spain
+Finland
+Island | Iceland
+Storbritannia | United Kingdom, UK, England
+Danmark | Denmark
+Nederland | Netherlands, Holland
+Sverige | Sweden`
+};
+const TRAMS={
+  id:'country-tram-cities',
+  name:"Land – flest byer med trikk (Europa)",
+  source:"Wikipedia: List of tram and light rail transit systems, byer med trikk eller bybane i drift (nov. 2026). Museums- og veteranbaner er med der Wikipedia har dem. Russland teller også byer i den asiatiske delen. Like tall deler plass.",
+  ranks:[1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 11, 12, 12, 12, 15, 15, 15, 18, 18, 18, 21, 21, 21, 24, 24, 26, 26, 26, 26, 26, 26, 26],
+  text:`Russland | Russia
+Tyskland | Germany
+Frankrike | France
+Ukraina | Ukraine
+Polen | Poland
+Spania | Spain
+Italia | Italy
+Romania
+Tyrkia | Turkey, Türkiye
+Storbritannia | United Kingdom, UK, England
+Tsjekkia | Czech Republic, Czechia
+Belgia | Belgium
+Sverige | Sweden
+Sveits | Switzerland
+Østerrike | Austria
+Ungarn | Hungary
+Portugal
+Belarus | Hviterussland
+Danmark | Denmark
+Nederland | Netherlands, Holland
+Latvia
+Norge | Norway
+Slovakia
+Kroatia | Croatia
+Finland
+Bosnia-Hercegovina | Bosnia, Bosnia and Herzegovina
+Bulgaria
+Estland | Estonia
+Hellas | Greece
+Irland | Ireland
+Luxembourg
+Serbia`
+};
+const DATAC={
+  id:'country-data-centres',
+  name:"Land – flest datasentre (Europa)",
+  source:"Cloudscene, 2025-tall, via Euronews (april 2026): de 16 europeiske landene med flest datasentre. Like tall deler plass.",
+  ranks:[1, 2, 3, 4, 5, 6, 7, 7, 9, 10, 11, 12, 13, 14, 15, 16],
+  text:`Tyskland | Germany
+Storbritannia | United Kingdom, UK, England
+Frankrike | France
+Nederland | Netherlands, Holland
+Russland | Russia
+Italia | Italy
+Spania | Spain
+Polen | Poland
+Sveits | Switzerland
+Sverige | Sweden
+Belgia | Belgium
+Østerrike | Austria
+Ukraina | Ukraine
+Irland | Ireland
+Danmark | Denmark
+Tyrkia | Turkey, Türkiye`
+};
+const LANGS={
+  id:'languages-total',
+  name:'Språk – flest som snakker det (morsmål + andrespråk)',
+  source:"Plass 1–38: Ethnologue 2026 via Wikipedia (List of languages by total number of speakers), alle språk med minst 50 millioner brukere. Plass 39–50: Ethnologue 2025 (topp 200, via JetPunk), alle under 50 millioner. Tallene er morsmålsbrukere pluss andrespråksbrukere. Engelsk: 372 mill. morsmål + 1121 mill. andrespråk = 1493 mill. Ethnologue deler arabisk og kinesisk i flere varianter, så «arabisk» er moderne standardarabisk (nesten bare andrespråk), mens egyptisk, levantinsk, sudansk, algerisk og marokkansk arabisk står for seg. Like tall deler plass.",
+  ranks:[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 20, 22, 23, 24, 24, 26, 27, 27, 29, 30, 31, 32, 33, 34, 35, 36, 37, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 49],
+  text:`Engelsk | English
+Mandarin | Mandarin-kinesisk, Kinesisk, Mandarin Chinese, Chinese
+Hindi
+Spansk | Spanish, Español
+Arabisk (moderne standard) | Arabisk, Standard arabisk, Arabic
+Fransk | French
+Bengali | Bangla
+Portugisisk | Portuguese
+Indonesisk | Indonesian, Bahasa Indonesia
+Urdu
+Russisk | Russian
+Tysk | German, Deutsch
+Japansk | Japanese
+Nigeriansk pidgin | Nigerian Pidgin, Pidgin
+Egyptisk arabisk | Egyptian Arabic
+Marathi
+Vietnamesisk | Vietnamese
+Telugu
+Swahili | Kiswahili
+Hausa
+Tyrkisk | Turkish
+Vestpunjabi | Punjabi, Western Punjabi, Lahnda
+Tagalog | Filipino
+Tamil
+Kantonesisk | Yue, Cantonese
+Wu-kinesisk | Wu, Shanghainesisk, Shanghainese
+Persisk | Farsi, Persian
+Koreansk | Korean
+Amharisk | Amharic
+Thai | Thailandsk
+Javanesisk | Javanese
+Italiensk | Italian
+Gujarati
+Kannada
+Levantinsk arabisk | Levantine Arabic
+Sudansk arabisk | Sudanese Arabic
+Joruba | Yoruba
+Bhojpuri
+Jin-kinesisk | Jin, Jinyu
+Min nan-kinesisk | Min Nan, Hokkien, Taiwansk
+Polsk | Polish
+Burmesisk | Burmese, Myanmarsk
+Algerisk arabisk | Algerian Arabic
+Hakka-kinesisk | Hakka
+Lingala
+Marokkansk arabisk | Moroccan Arabic, Darija
+Odia | Oriya
+Ukrainsk | Ukrainian
+Malayalam
+Xiang-kinesisk | Xiang, Hunanesisk`
+};
+const BUILTINS=[SAMPLE,CLUB100,PLAST,PLPENS,LALIGA,SERIEAGOALS,LIGUE1GOALS,UCLGOALS,UCLAST,CG_RMA,CG_FCB,CG_MUN,CG_ARS,CG_CHE,CG_PSG,PLAPPS,PLREDS,PLYEL,PLDUELS,EUROCLUBS,LEAGUE7,LEAGUE12,NORCAPS,PLTABLE,ESTABLE,LALIGATABLE,SERIEATABLE,BUNDESTABLE,TRANSFERS,BDO26,BDO25,BDO24,BDO23,F1WINS,F1WINS00,F1WINS10,F1POLES10,AREA,POP,GDP,TAX,MIL,HEALTH,ELEV,FOREST,MEDAGE,ALCO,TOBAC,LIFE,BEDS,ELEC,RENT,TRAMS,DATAC,CITIES,VISITS,LISTENERS,SONGS,INSTA,NORINSTA,LANGS,MCAP,FORBES];
+const PARENTS={fotball:{label:'Fotball',icon:'⚽'},steder:{label:'Land og byer',icon:'🌍'}};
+const GROUPS=[
+  {id:'goals',label:'Mål og målgivende',icon:'⚽',parent:'fotball'},
+  {id:'clubgoals',label:'Toppscorere per klubb',icon:'🎯',parent:'fotball'},
+  {id:'cards',label:'Kamper, kort og dueller',icon:'🟥',parent:'fotball'},
+  {id:'teams',label:'Klubber og landslag',icon:'🏆',parent:'fotball'},
+  {id:'tables',label:'Evighetstabeller',icon:'📊',parent:'fotball'},
+  {id:'transfers',label:'Overganger',icon:'💸',parent:'fotball'},
+  {id:'bdo',label:"Ballon d'Or",icon:'🥇'},
+  {id:'f1',label:'F1',icon:'🏎️'},
+  {id:'land',label:'Land',icon:'🌍',parent:'steder'},
+  {id:'byer',label:'Byer',icon:'🏙️',parent:'steder'},
+  {id:'musikk',label:'Musikk og kjendiser',icon:'🎵'},
+  {id:'sprak',label:'Språk',icon:'🗣️'},
+  {id:'biz',label:'Penger og verdier',icon:'💰'},
+  {id:'own',label:'Egne lister',icon:'✏️'}];
+const GROUP_OF={'pl-top100':'goals','pl100-v2':'goals','pl-assists':'goals','pl-pens':'goals','laliga-goals':'goals','seriea-goals':'goals','ligue1-goals':'goals','pl-alltime-table':'tables','eliteserien-alltime-table':'tables','laliga-alltime-table':'tables','seriea-alltime-table':'tables','bundesliga-alltime-table':'tables','ucl-goals':'goals','ucl-assists':'goals','club-goals-rma':'clubgoals','club-goals-fcb':'clubgoals','club-goals-mun':'clubgoals','club-goals-ars':'clubgoals','club-goals-che':'clubgoals','club-goals-psg':'clubgoals',
+  'pl-apps':'cards','pl-reds':'cards','pl-yellows':'cards','pl-duels':'cards','euro-titles':'teams','league-titles-7':'teams','league-titles-12':'teams','nor-caps':'teams',
+  'transfers-eur':'transfers','f1-wins':'f1','f1-wins-2000':'f1','f1-wins-2010':'f1','f1-poles-2010':'f1','companies-mcap':'biz','sports-teams-value':'biz',
+  'spotify-songs':'musikk','spotify-listeners':'musikk','instagram':'musikk','norway-athletes-instagram':'musikk','languages-total':'sprak','city-pop':'byer','city-visitors':'byer'};
+function groupOf(c){if(!c)return 'own';if(GROUP_OF[c.id])return GROUP_OF[c.id];if(/^bdo-/.test(c.id))return 'bdo';if(/^country-/.test(c.id))return 'land';return 'own'}
+function shortName(c){const g=groupOf(c);let n=c.name;if(g==='land')n=n.replace(/^Land – /,'');if(g==='byer')n=n.replace(/^Byer – /,'');if(g==='f1')n=n.replace(/^F1 – /,'');if(g==='biz')n=n.replace(/^Selskaper – /,'Selskaper: ').replace(/^Idrettslag – /,'Idrettslag: ');return n.charAt(0).toUpperCase()+n.slice(1)}
+const LS='bbpinpoint.v1';
+function load(){try{const r=localStorage.getItem(LS);return r?JSON.parse(r):null}catch(e){return null}}
+function save(){try{localStorage.setItem(LS,JSON.stringify({cats:S.cats,setup:S.setup,purgedOwn1:true}))}catch(e){}}
+
+const saved=load();
+const S={
+  view:'setup',
+  cats: (()=>{const c=((saved&&saved.cats)||[]).filter(x=>!(!(saved&&saved.purgedOwn1)&&!BUILTINS.some(b=>b.id===x.id))).filter(x=>x.id!=='pl100'&&(x.edited||!BUILTINS.some(b=>b.id===x.id)));const add=BUILTINS.filter(b=>!c.some(x=>x.id===b.id));return [...add,...c].sort((a,b)=>{const ia=BUILTINS.findIndex(x=>x.id===a.id),ib=BUILTINS.findIndex(x=>x.id===b.id);return (ia<0?99:ia)-(ib<0?99:ib)})})(),
+  setup: saved&&saved.setup?saved.setup:{catId:'pl-top100',length:100,players:['Simon','Tino'],strikesMax:3,comebackReset:0,roundLimit:0},
+  editing:null,
+  game:null,
+  undo:[],
+  fb:null
+};
+
+if(S.setup.catId==='pl100'){S.setup.catId='pl-top100';S.setup.length=100}
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function norm(s){return String(s).toLowerCase().replace(/ø/g,'o').replace(/æ/g,'ae').replace(/ß/g,'ss').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
+function parseList(text){
+  return text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{
+    let [nm,al]=l.split('|');
+    nm=nm.replace(/^\s*\(?=?\d+[\.\):\-]?\s+/,'').replace(/\s+[\-–]?\s*\d+\s*$/,'').trim();
+    const aliases=(al||'').split(',').map(a=>a.trim()).filter(Boolean);
+    return {name:nm,aliases};
+  }).filter(x=>x.name);
+}
+function catItems(c){const it=parseList(c.text);if(c.ranks)it.forEach((x,i)=>{if(c.ranks[i])x.rank=c.ranks[i]});return it}
+function defLen(c){const n=catItems(c).length;return n<=110?n:100}
+function zoneSize(N){return Math.max(1,Math.ceil(N*0.1))}
+function zoneStart(N){return N-zoneSize(N)+1}
+function ptsFor(g,pos){const r=g.items[pos-1].rank||pos;return g.reverse?g.N+1-r:r}
+function zoneLabel(items,zs,N){const a=(items[zs-1]&&items[zs-1].rank)||zs,b=(items[N-1]&&items[N-1].rank)||N;return a===b?`plass ${a} (de siste ${N-zs+1} rutene)`:`plass ${a}–${b}`}
+function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){let c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function color(i){return `var(${PCOL[i%5]})`}
+
+function match(input,items){
+  const q=norm(input); if(!q)return {kind:'empty'};
+  const tiers=[[],[],[]]; // exact, surname/token, contains
+  items.forEach((it,idx)=>{
+    const keys=[norm(it.name),...it.aliases.map(norm)];
+    const toks=norm(it.name).split(' ');
+    const last=toks[toks.length-1];
+    if(keys.includes(q)) tiers[0].push(idx);
+    else if(q===last || (q.length>=4 && toks.includes(q))) tiers[1].push(idx);
+    else if(q.length>=4 && keys.some(k=>k.includes(q))) tiers[2].push(idx);
+    else { const qt=q.split(' '); if(qt.length>1 && qt.every(t=>keys.some(k=>k.split(' ').includes(t)))) tiers[2].push(idx); }
+  });
+  for(const t of tiers){ if(t.length===1) return {kind:'one',idx:t[0]}; if(t.length>1) return {kind:'many',list:t}; }
+  // typo suggestion
+  let best=null,bd=99;
+  items.forEach((it,idx)=>{
+    const toks=norm(it.name).split(' ');
+    [norm(it.name),toks[toks.length-1],...it.aliases.map(norm)].forEach(k=>{const d=lev(q,k);if(d<bd){bd=d;best=idx}});
+  });
+  const lim=q.length>=8?2:(q.length>=5?1:0);
+  if(best!==null && bd<=lim) return {kind:'typo',idx:best};
+  return {kind:'none'};
+}
+
+/* ---------- toast ---------- */
+let tT;
+function toast(big,small){const t=$('#toast');t.innerHTML=esc(big)+(small?`<small>${esc(small)}</small>`:'');t.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('show'),1500)}
+
+/* ---------- game logic ---------- */
+function startGame(){
+  const c=S.cats.find(x=>x.id===S.setup.catId)||S.cats[0];
+  const all=catItems(c);
+  const N=Math.max(1,Math.min(S.setup.length||all.length,all.length));
+  const names=S.setup.players.map(p=>p.trim()).filter(Boolean).slice(0,5);
+  if(!names.length){toast('Legg til spillere');return}
+  S.game={cat:c.name,reverse:!!c.reverse,N,items:all.slice(0,N),zs:zoneStart(N),
+    players:names.map((n,i)=>({name:n,ci:i,points:0,strikes:0,out:false,back:false})),
+    turn:0,round:1,rev:{},log:[],over:false,last:null,
+    strikesMax:S.setup.strikesMax,reset:S.setup.comebackReset,roundLimit:S.setup.roundLimit};
+  S.undo=[];S.fb=null;S.view='game';render();
+  setTimeout(()=>{const i=$('#g-in');if(i)i.focus()},50);
+}
+function snap(){S.undo.push(JSON.stringify(S.game));if(S.undo.length>60)S.undo.shift()}
+function cur(){return S.game.players[S.game.turn]}
+function hiddenInZone(){const g=S.game;for(let r=g.zs;r<=g.N;r++)if(!g.rev[r])return true;return false}
+function addLog(t){S.game.log.unshift({r:S.game.round,t})}
+
+function resolve(rank){ // rank: number (1-based) or null for miss
+  const g=S.game,p=cur();snap();S.fb=null;g.last=rank;
+  const pt=rank?ptsFor(g,rank):null;
+  if(rank && g.rev[rank]){S.undo.pop();S.fb={msg:`Plass ${rank} er allerede tatt. Gjett igjen.`,cls:'bad'};render();return}
+  if(!p.out){
+    if(rank==null){
+      p.strikes++;
+      if(p.strikes>=g.strikesMax){p.out=true;p.back=false;addLog(`${p.name} bommet og er UTE (${p.strikes} strikes)`);toast('UTE!',p.name)}
+      else{addLog(`${p.name} bommet – strike ${p.strikes}`);toast('STRIKE '+p.strikes,p.name)}
+    }else{
+      g.rev[rank]={by:p.ci,kind:'hit'};p.points+=pt;
+      addLog(`${p.name}: ${g.items[rank-1].name} (#${pt}) +${pt}`);
+      if(pt===67) toast('6-7!','+67 poeng'); else toast('+'+pt,g.items[rank-1].name);
+    }
+  }else{
+    if(g.lastChance&&g.lastChance[p.ci]>0)g.lastChance[p.ci]--;
+    if(rank==null){addLog(`${p.name} bommet på comeback`);toast('BOM',p.name+' er fortsatt ute')}
+    else if(rank>=g.zs){
+      g.lastChance=null;
+      g.rev[rank]={by:p.ci,kind:'hit'};p.points+=pt;p.out=false;p.back=true;p.strikes=g.reset;
+      addLog(`${p.name} er TILBAKE med ${g.items[rank-1].name} (#${pt}) +${pt}`);toast('TILBAKE!',`${p.name} +${pt}`);
+    }else{
+      g.rev[rank]={by:-1,kind:'burn'};
+      addLog(`${p.name}: ${g.items[rank-1].name} (#${pt}) – treff, men ikke i sonen`);toast('IKKE I SONEN',`#${pt} brent`);
+    }
+  }
+  advance();
+}
+function advance(){
+  const g=S.game;
+  const allRev=Object.keys(g.rev).length>=g.N;
+  if(allRev){end('Hele lista er avslørt');return}
+  const allOut=g.players.every(p=>p.out);
+  if(allOut&&!hiddenInZone()){endReveal('Alle er ute og comeback-sonen er tom');return}
+  if(allOut&&!g.lastChance){g.lastChance={};g.players.forEach(p=>g.lastChance[p.ci]=2);addLog('Alle er ute! Alle får to siste forsøk på comeback-sonen')}
+  if(g.lastChance&&g.players.every(p=>!g.lastChance[p.ci])){endReveal('Ingen kom tilbake på de to siste forsøkene');return}
+  const n=g.players.length;let guard=0;
+  const canPlay=q=>!q.out||(hiddenInZone()&&(!g.lastChance||g.lastChance[q.ci]>0));
+  do{
+    g.turn=(g.turn+1)%n; if(g.turn===0)g.round++;
+    guard++;
+  }while(!canPlay(g.players[g.turn]) && guard<=n);
+  if(g.roundLimit&&g.round>g.roundLimit){end(`${g.roundLimit} runder er spilt`);return}
+  render();
+  setTimeout(()=>{const i=$('#g-in');if(i){i.value='';i.focus()}},30);
+}
+function end(why){S.game.over=true;S.game.why=why;S.view='final';render()}
+function endReveal(why){const g=S.game;for(let r=1;r<=g.N;r++)if(!g.rev[r])g.rev[r]={by:-1,kind:'late'};end(why+'. Hele lista er avslørt.')}
+
+function submitGuess(){
+  const inp=$('#g-in');const v=inp.value;const g=S.game;
+  const m=match(v,g.items);
+  if(m.kind==='empty')return;
+  if(m.kind==='one'){resolve(m.idx+1);return}
+  if(m.kind==='many'){
+    const open=m.list.filter(i=>!g.rev[i+1]);
+    if(open.length===1&&m.list.length>1){S.fb={msg:`Flere treff på «${v}». Mente du:`,opts:m.list,cls:''};render();return}
+    S.fb={msg:`Flere treff på «${v}». Mente du:`,opts:m.list,cls:''};render();return}
+  if(m.kind==='typo'){S.fb={msg:`Ingen eksakt treff. Skrivefeil for:`,opts:[m.idx],miss:true,cls:''};render();return}
+  S.fb={msg:`«${v}» er ikke på lista.`,confirmMiss:true,cls:'bad'};render();
+}
+function undo(){if(!S.undo.length)return;S.game=JSON.parse(S.undo.pop());S.fb=null;S.view='game';render()}
+
+/* ---------- render ---------- */
+function render(){
+  const app=$('#app');
+  if(S.view==='setup')app.innerHTML=hdr()+setupView();
+  else if(S.view==='game')app.innerHTML=hdr()+gameView();
+  else app.innerHTML=hdr()+finalView();
+  bind();
+}
+function hdr(){
+  const g=S.game;
+  let meta='';
+  if(S.view!=='setup'&&g) meta=`<div class="meta"><span class="pill">${esc(g.cat)}</span><span class="pill">Topp ${g.N}</span><span class="pill">Runde ${g.round}${g.roundLimit?' / '+g.roundLimit:''}</span></div>`;
+  return `<header class="top"><div class="logo"><a href="../" title="Alle BB-spill" style="color:inherit;text-decoration:none"><h1>BB <span>PINPOINT</span></h1></a><small>Fotballutgaven</small></div>${meta}</header>`;
+}
+function setupView(){
+  const c=S.cats.find(x=>x.id===S.setup.catId)||S.cats[0];
+  const items=catItems(c);const max=items.length;
+  const L=Math.min(S.setup.length||max,max);
+  const zs=zoneStart(L);
+  const ed=S.editing;
+  return `<div class="setup">
+  <div class="stack">
+    <section class="panel stack">
+      <h2>Kategori</h2>
+      ${(()=>{const g=S.setup.group||groupOf(c);const groups=GROUPS.filter(G=>S.cats.some(x=>groupOf(x)===G.id));const list=S.cats.filter(x=>groupOf(x)===g);
+        const cur=GROUPS.find(G=>G.id===g)||{};const tops=[];groups.forEach(G=>{const t=G.parent?{id:'@'+G.parent,label:PARENTS[G.parent].label,icon:PARENTS[G.parent].icon}:G;if(!tops.some(x=>x.id===t.id))tops.push(t)});
+        const cnt=t=>S.cats.filter(x=>{const G=GROUPS.find(y=>y.id===groupOf(x));return t.id[0]==='@'?G&&G.parent===t.id.slice(1):groupOf(x)===t.id}).length;
+        const topOn=t=>t.id[0]==='@'?cur.parent===t.id.slice(1):t.id===g;
+        const subs=cur.parent?groups.filter(G=>G.parent===cur.parent):[];
+        return `<div><span class="lbl">Tema</span><div class="grps" role="tablist">${tops.map(t=>`<button type="button" role="tab" class="grp${topOn(t)?' on':''}" aria-selected="${topOn(t)}" data-grp="${t.id}">${t.icon} ${esc(t.label)} <small>${cnt(t)}</small></button>`).join('')}</div>
+        ${subs.length?`<div class="grps subs">${subs.map(G=>`<button type="button" class="grp sub${G.id===g?' on':''}" aria-pressed="${G.id===g}" data-grp="${G.id}">${esc(G.label)} <small>${S.cats.filter(x=>groupOf(x)===G.id).length}</small></button>`).join('')}</div>`:''}</div>
+        <div><span class="lbl">Velg liste</span><div class="cards">${list.map(x=>`<button type="button" class="card${x.id===c.id?' on':''}" data-cat="${esc(x.id)}" aria-pressed="${x.id===c.id}"><span class="cn">${esc(shortName(x))}</span><span class="cc">${catItems(x).length} navn</span></button>`).join('')||'<p class="hint">Ingen lister her ennå.</p>'}</div></div>
+        <div class="chosen"><span class="lbl">Valgt</span><b>${esc(c.name)}</b>${c.source?`<p class="hint">Kilde: ${esc(c.source)}</p>`:''}</div>`})()}
+      <div><label for="s-len">Lengde på lista</label>
+        <div class="lenrow"><input type="range" id="s-lenr" min="1" max="${max}" value="${L}"><input type="number" id="s-len" min="1" max="${max}" value="${L}"></div>
+        <p class="zone-note">Comeback-sone: ${zoneLabel(items,zs,L)} (siste 10 %)</p>${c.reverse?`<p class="zone-note">Omvendt poeng: plass 1 gir ${L} poeng, plass ${L} gir 1 poeng</p>`:''}
+      </div>
+      <div class="row"><button id="s-edit">Rediger lista</button><button id="s-new">Ny kategori</button></div>
+    </section>
+    ${ed?editorView(ed):''}
+  </div>
+  <div class="stack">
+    <section class="panel stack">
+      <h2>Spillere</h2>
+      <div class="players-in">${S.setup.players.map((p,i)=>`<div class="pin"><span class="dot" style="background:${color(i)}"></span><input id="s-p${i}" value="${esc(p)}" placeholder="Navn" aria-label="Spiller ${i+1}">${S.setup.players.length>1?`<button class="ghost" data-rm="${i}" aria-label="Fjern spiller">✕</button>`:''}</div>`).join('')}</div>
+      ${S.setup.players.length<5?`<button id="s-add">+ Legg til spiller</button>`:''}
+    </section>
+    <section class="panel stack">
+      <h2>Regler</h2>
+      <ol class="rules">
+        <li>Gjett en som er på lista. Plass 67 gir <b>67 poeng</b>.</li>
+        <li>Er navnet ikke på lista, får du en <b>strike</b>.</li>
+        <li>Etter ${S.setup.strikesMax} strikes er du <b>ute</b>, men hver runde får du ett forsøk på å treffe i comeback-sonen (${zoneLabel(items,zs,L)}). Treffer du, er du tilbake.</li>
+        <li>Er <b>alle</b> ute, får hver spiller to siste forsøk på comeback-sonen. Kommer ingen tilbake, avsløres hele lista og spillet er over.</li>
+        <li>Mest poeng vinner.</li>
+      </ol>
+      <div class="row">
+        <div><label for="s-sm">Strikes før ute</label><input type="number" id="s-sm" min="1" max="9" value="${S.setup.strikesMax}"></div>
+        <div><label for="s-cr">Strikes etter comeback</label><select id="s-cr">${[0,1,2].map(v=>`<option value="${v}" ${S.setup.comebackReset==v?'selected':''}>${v}</option>`).join('')}</select></div>
+        <div><label for="s-rl">Antall runder (0 = fritt)</label><input type="number" id="s-rl" min="0" max="99" value="${S.setup.roundLimit}"></div>
+      </div>
+      <button class="primary" id="s-start" style="font-size:19px;padding:13px">Start spillet</button>
+    </section>
+  </div></div>`;
+}
+function editorView(ed){
+  return `<section class="panel stack">
+    <h2>${ed.isNew?'Ny kategori':'Rediger kategori'}</h2>
+    <div><label for="e-name">Navn</label><input id="e-name" value="${esc(ed.name)}" placeholder="F.eks. Eliteserien – flest mål gjennom tidene"></div>
+    <div><label for="e-text">Lista, plass 1 øverst</label><textarea id="e-text" placeholder="Ett navn per linje">${esc(ed.text)}</textarea>
+      <p class="hint">Ett navn per linje. Plassnummer foran og mål bak fjernes automatisk, så du kan lime rett inn fra en nettside. Legg til kallenavn etter en strek: <b>Robin van Persie | RVP, van Persie</b></p></div>
+    <div><label for="e-src">Kilde (valgfritt)</label><input id="e-src" value="${esc(ed.source||'')}" placeholder="Hvor og når lista er hentet"></div>
+    <div class="row"><button class="primary" id="e-save">Lagre kategori</button><button id="e-cancel">Avbryt</button>${ed.isNew?'':`<button class="danger" id="e-del">Slett</button>`}</div>
+  </section>`;
+}
+function gameView(){
+  const g=S.game,p=cur();
+  const cb=p.out;
+  let fb='';
+  if(S.fb){
+    fb=`<div class="feedback" style="color:${S.fb.cls==='bad'?'var(--bad)':'var(--ink)'}">${esc(S.fb.msg)}`;
+    if(S.fb.opts){fb+=`<div class="opts">${S.fb.opts.map(i=>`<button data-pick="${i}" ${g.rev[i+1]?'disabled':''}>${esc(g.items[i].name)}</button>`).join('')}${S.fb.miss?`<button class="danger" data-miss="1">Nei, gi strike</button>`:''}</div>`}
+    if(S.fb.confirmMiss){fb+=`<div class="opts"><button class="danger" data-miss="1">${cb?'Registrer bom':'Gi strike'}</button><button data-cancel="1">Feil skrevet, prøv igjen</button></div>`}
+    fb+='</div>';
+  }
+  return `<div class="game">
+  <aside class="side">
+    <div class="turn ${cb?'comeback':''}">
+      <span class="mode">${cb?(g.lastChance?`Siste sjanse – forsøk ${3-(g.lastChance[p.ci]||0)} av 2`:'Comeback-forsøk'):'Sin tur'}</span>
+      <span class="who">${esc(p.name)}</span>
+      <span class="mode">${cb?`Må treffe ${zoneLabel(g.items,g.zs,g.N)}`:`${p.strikes}/${g.strikesMax} strikes`}</span>
+    </div>
+    <form class="guess" id="g-form" autocomplete="off"><input id="g-in" placeholder="Skriv inn gjetning" aria-label="Gjetning"><button class="primary" type="submit">Gjett</button></form>
+    ${fb}
+    <div class="ctl"><button id="g-undo" ${S.undo.length?'':'disabled'}>Angre</button><button id="g-skip">Hopp over tur</button><button id="g-end" class="danger">Avslutt</button></div>
+    <div class="scores">${g.players.map((q,i)=>`<div class="sc ${i===g.turn?'active':''} ${q.out?'isout':''}"><span class="bar" style="background:${color(q.ci)}"></span><div><div class="nm">${esc(q.name)}</div><div class="st">${Array.from({length:g.strikesMax},(_,k)=>`<span class="strike ${k<q.strikes?'on':''}"></span>`).join('')}${q.out?'<span class="tag out">Ute</span>':q.back?'<span class="tag back">Comeback</span>':''}</div></div><div class="pts">${q.points}</div></div>`).join('')}</div>
+    <section class="panel"><h2 style="font-size:19px;margin-bottom:8px">Logg</h2><div class="log">${g.log.length?g.log.map(l=>`<div><time>R${l.r}</time><span>${esc(l.t)}</span></div>`).join(''):'<span class="hint">Ingen gjetninger ennå.</span>'}</div></section>
+  </aside>
+  <section class="panel">
+    <div class="board-h"><h2>Lista</h2><div class="legend"><span><i style="background:var(--zone);border:1px solid var(--zone-line)"></i>Comeback-sone</span><span><i style="background:var(--muted)"></i>Brent</span><span>Trykk på en rute for å gi den manuelt</span></div></div>
+    <div class="board">${g.items.map((it,i)=>tile(i+1,it)).join('')}</div>
+  </section></div>`;
+}
+function tile(r,it){
+  const g=S.game,rv=g.rev[r];const zone=r>=g.zs;
+  const pop=g.last===r?'pop':'';
+  if(!rv)return `<button class="tile ${zone?'zone':''}" data-tile="${r}" aria-label="Plass ${it.rank||r}, skjult"><span class="n">${it.rank||r}</span></button>`;
+  if(rv.kind==='burn')return `<div class="tile burn ${pop}"><span class="n">${it.rank||r}</span><span class="nm">${esc(it.name)}</span><span class="by">Brent</span></div>`;
+  if(rv.kind==='late')return `<div class="tile late"><span class="n">${it.rank||r}</span><span class="nm">${esc(it.name)}</span></div>`;
+  const p=g.players.find(q=>q.ci===rv.by);
+  return `<div class="tile rev ${pop}" style="background:${color(rv.by)}"><span class="n">${it.rank||r}</span><span class="nm">${esc(it.name)}</span><span class="by">${esc(p?p.name:'')} +${ptsFor(g,r)}</span></div>`;
+}
+function finalView(){
+  const g=S.game;
+  const ranked=[...g.players].sort((a,b)=>b.points-a.points);
+  const top=ranked[0].points;
+  return `<div class="setup">
+    <section class="panel stack"><h2>Resultat</h2><p class="hint" style="margin:0">${esc(g.why||'')}</p>
+      <div class="final">${ranked.map((p,i)=>`<div class="place ${p.points===top&&top>0?'win':''}"><span class="pos">${i+1}</span><span class="nm">${esc(p.name)}</span><span class="pts">${p.points}</span></div>`).join('')}</div>
+      <div class="row"><button class="primary" id="f-again">Ny runde med samme oppsett</button><button id="f-setup">Til oppsett</button><button id="f-undo" ${S.undo.length?'':'disabled'}>Angre siste</button></div>
+    </section>
+    <section class="panel"><div class="board-h"><h2>Hele lista</h2><button id="f-reveal">Vis resten</button></div>
+      <div class="board">${g.items.map((it,i)=>tile(i+1,it)).join('')}</div></section>
+  </div>`;
+}
+
+/* ---------- modal ---------- */
+function modal(html,handlers){
+  const bg=document.createElement('div');bg.className='modal-bg';bg.innerHTML=`<div class="modal" role="dialog" aria-modal="true">${html}</div>`;
+  document.body.appendChild(bg);
+  const close=()=>bg.remove();
+  bg.addEventListener('click',e=>{if(e.target===bg)close()});
+  Object.entries(handlers).forEach(([id,fn])=>{const el=bg.querySelector('#'+id);if(el)el.addEventListener('click',()=>{close();fn()})});
+  const f=bg.querySelector('button');if(f)f.focus();
+}
+
+/* ---------- events ---------- */
+function readSetup(){
+  S.setup.players=S.setup.players.map((_,i)=>{const el=$('#s-p'+i);return el?el.value:''});
+  const sm=$('#s-sm');if(sm)S.setup.strikesMax=Math.max(1,Math.min(9,parseInt(sm.value)||3));
+  const cr=$('#s-cr');if(cr)S.setup.comebackReset=parseInt(cr.value)||0;
+  const rl=$('#s-rl');if(rl)S.setup.roundLimit=Math.max(0,parseInt(rl.value)||0);
+  const ln=$('#s-len');if(ln)S.setup.length=parseInt(ln.value)||1;
+  if(S.editing){const n=$('#e-name'),t=$('#e-text'),s=$('#e-src');if(n)S.editing.name=n.value;if(t)S.editing.text=t.value;if(s)S.editing.source=s.value}
+}
+function bind(){
+  const on=(sel,ev,fn)=>{const el=$(sel);if(el)el.addEventListener(ev,fn)};
+  if(S.view==='setup'){
+    document.querySelectorAll('[data-grp]').forEach(b=>b.addEventListener('click',()=>{readSetup();let gid=b.dataset.grp;if(gid[0]==='@'){const par=gid.slice(1);const cg=GROUPS.find(G=>G.id===(S.setup.group||groupOf(S.cats.find(x=>x.id===S.setup.catId))));gid=cg&&cg.parent===par?cg.id:(GROUPS.find(G=>G.parent===par&&S.cats.some(x=>groupOf(x)===G.id))||{}).id;if(!gid)return}b.dataset.grp=gid;S.setup.group=gid;const cur=S.cats.find(x=>x.id===S.setup.catId);if(!cur||groupOf(cur)!==b.dataset.grp){const f=S.cats.find(x=>groupOf(x)===b.dataset.grp);if(f){S.setup.catId=f.id;S.setup.length=defLen(f)}}S.editing=null;save();render()}));
+    document.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>{readSetup();S.setup.catId=b.dataset.cat;const c=S.cats.find(x=>x.id===b.dataset.cat);S.setup.length=defLen(c);S.setup.group=groupOf(c);S.editing=null;save();render()}));
+    const sync=v=>{readSetup();const c=S.cats.find(x=>x.id===S.setup.catId)||S.cats[0];const max=catItems(c).length;S.setup.length=Math.max(1,Math.min(max,parseInt(v)||1));save();render()};
+    on('#s-lenr','change',e=>sync(e.target.value));
+    on('#s-lenr','input',e=>{$('#s-len').value=e.target.value});
+    on('#s-len','change',e=>sync(e.target.value));
+    on('#s-add','click',()=>{readSetup();S.setup.players.push('');save();render();const i=$('#s-p'+(S.setup.players.length-1));if(i)i.focus()});
+    document.querySelectorAll('[data-rm]').forEach(b=>b.addEventListener('click',()=>{readSetup();S.setup.players.splice(+b.dataset.rm,1);save();render()}));
+    on('#s-edit','click',()=>{readSetup();const c=S.cats.find(x=>x.id===S.setup.catId)||S.cats[0];S.editing={id:c.id,name:c.name,text:c.text,source:c.source,isNew:false};render();$('#e-text').focus()});
+    on('#s-new','click',()=>{readSetup();S.editing={id:'c'+Date.now(),name:'',text:'',source:'',isNew:true};render();$('#e-name').focus()});
+    on('#e-cancel','click',()=>{S.editing=null;render()});
+    on('#e-save','click',()=>{readSetup();const e=S.editing;const items=parseList(e.text);
+      if(!e.name.trim()){toast('Mangler navn');return} if(!items.length){toast('Lista er tom');return}
+      const obj={id:e.id,name:e.name.trim(),text:e.text,source:e.source,edited:true};
+      const i=S.cats.findIndex(x=>x.id===e.id);if(i>=0)S.cats[i]=obj;else S.cats.push(obj);
+      S.setup.catId=e.id;S.setup.length=Math.min(S.setup.length&&!e.isNew?S.setup.length:100,items.length);S.editing=null;save();render();toast('Lagret',items.length+' navn')});
+    on('#e-del','click',()=>{modal(`<h3>Slette kategorien?</h3><p>«${esc(S.editing.name)}» fjernes fra denne nettleseren.</p><div class="row"><button class="danger" id="m-yes">Slett</button><button id="m-no">Avbryt</button></div>`,{
+      'm-yes':()=>{S.cats=S.cats.filter(x=>x.id!==S.editing.id);if(!S.cats.length)S.cats=[...BUILTINS];S.setup.catId=S.cats[0].id;S.setup.length=defLen(S.cats[0]);S.editing=null;save();render()},'m-no':()=>{}})});
+    on('#s-start','click',()=>{readSetup();save();startGame()});
+    document.querySelectorAll('#app input:not([type=range]), #app select').forEach(el=>el.addEventListener('change',()=>{readSetup();save()}));
+  }
+  if(S.view==='game'){
+    on('#g-form','submit',e=>{e.preventDefault();submitGuess()});
+    document.querySelectorAll('[data-pick]').forEach(b=>b.addEventListener('click',()=>resolve(+b.dataset.pick+1)));
+    document.querySelectorAll('[data-miss]').forEach(b=>b.addEventListener('click',()=>resolve(null)));
+    document.querySelectorAll('[data-cancel]').forEach(b=>b.addEventListener('click',()=>{S.fb=null;render();const i=$('#g-in');if(i)i.select()}));
+    on('#g-undo','click',undo);
+    on('#g-skip','click',()=>{snap();const q=cur(),g=S.game;if(q.out&&g.lastChance&&g.lastChance[q.ci]>0)g.lastChance[q.ci]--;addLog(`${q.name} hoppet over`);S.fb=null;advance()});
+    on('#g-end','click',()=>modal(`<h3>Avslutte spillet?</h3><p>Stillingen nå blir sluttresultatet.</p><div class="row"><button class="primary" id="m-yes">Avslutt</button><button id="m-no">Fortsett</button></div>`,{'m-yes':()=>{snap();end('Avsluttet av programleder')},'m-no':()=>{}}));
+    document.querySelectorAll('[data-tile]').forEach(b=>b.addEventListener('click',()=>{
+      const r=+b.dataset.tile,p=cur(),g=S.game;
+      const label=p.out?(r>=g.zs?`Gi plass ${r} til ${esc(p.name)} (comeback)`:`Registrer plass ${r} for ${esc(p.name)} (utenfor sonen)`):`Gi plass ${r} til ${esc(p.name)}`;
+      modal(`<h3>Plass ${r}</h3><p>Bruk dette hvis gjetningen var riktig, men ikke ble gjenkjent. Navnet vises når du bekrefter.</p><div class="row"><button class="primary" id="m-give">${label}</button><button id="m-no">Avbryt</button></div>`,{'m-give':()=>resolve(r),'m-no':()=>{}});
+    }));
+  }
+  if(S.view==='final'){
+    on('#f-again','click',startGame);
+    on('#f-setup','click',()=>{S.view='setup';render()});
+    on('#f-undo','click',undo);
+    on('#f-reveal','click',()=>{const g=S.game;for(let r=1;r<=g.N;r++)if(!g.rev[r])g.rev[r]={by:-1,kind:'late'};render()});
+  }
+}
+
+/* keep a running game across page updates */
+function start(data){
+  if(data&&data.S&&data.S.game&&data.S.view!=='setup'){S.view=data.S.view;S.game=data.S.game;S.undo=data.S.undo||[]}
+  render();
+}
+if(window.claude&&window.claude.hot&&window.claude.hot.snapshot){try{window.claude.hot.snapshot(()=>({S:{view:S.view,game:S.game,undo:S.undo}}))}catch(e){}}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+})();
+</script>
+
+</body>
+</html>
