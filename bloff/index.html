@@ -11,6 +11,7 @@
 .join{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
 .qr{background:#fff;border-radius:14px;padding:8px;width:180px;height:180px}.qr svg{display:block;width:100%;height:100%}
 .code{font:700 clamp(44px,6vw,72px)/1 Oswald,sans-serif;letter-spacing:6px;color:var(--gold2)}
+@media(max-width:600px){.top5 li{grid-template-columns:1.8em minmax(0,1fr) 7.5em}.top5 .mv{display:none}}
 @media(max-width:520px){.join{grid-template-columns:minmax(0,1fr)}.qr{width:160px;height:160px}}
 .rnd{font:600 20px Oswald,sans-serif;color:var(--mut);white-space:nowrap}
 .tm{display:none;align-items:center;justify-content:center;width:62px;height:62px;border-radius:50%;font:700 28px Oswald,sans-serif;color:var(--ink);background:conic-gradient(var(--gold2) calc(var(--p,1)*360deg),rgba(233,222,200,.25) 0)}
@@ -80,10 +81,20 @@ button.chip{cursor:pointer}
 .burst{position:absolute;left:50%;top:-6px;font:700 20px/1 Oswald,sans-serif;color:#D18F1F;text-shadow:0 1px 0 #fff;opacity:0;pointer-events:none;white-space:nowrap;animation:burst 1.8s ease-out forwards}
 @keyframes burst{0%{opacity:0;transform:translate(-50%,6px) scale(.5)}18%{opacity:1;transform:translate(-50%,-14px) scale(1.2)}100%{opacity:0;transform:translate(-50%,-54px) scale(1)}}
 .top5{list-style:none;margin:14px 0 0;padding:0}
-.top5 li{display:grid;grid-template-columns:2.2em minmax(0,1fr) 4.5em 5em;align-items:center;gap:10px;padding:12px 4px;border-bottom:2px solid rgba(10,63,74,.1);opacity:0;animation:rvIn .5s ease-out forwards}
+.top5 li{display:grid;grid-template-columns:2.2em minmax(0,1fr) 4.5em 10em;align-items:center;gap:10px;padding:12px 4px;border-bottom:2px solid rgba(10,63,74,.1);transition:background .3s}
+.top5 li.go{background:rgba(233,174,58,.10)}
+.top5 .pv{display:inline-block;font-variant-numeric:tabular-nums;transform-origin:100% 50%}
+.top5 li.land .pv{animation:land .45s cubic-bezier(.2,1.8,.4,1)}
+.top5 li.land{background:transparent}
+@keyframes land{0%{transform:scale(1)}40%{transform:scale(1.28);color:#D18F1F}100%{transform:scale(1)}}
+.gn2{display:inline-block;margin-right:8px;font:600 15px Inter,sans-serif;color:#1E8A55;opacity:0;transition:opacity .3s}
+.top5 li.go .gn2{opacity:1}.top5 li.land .gn2{opacity:.6}
+.top5 .mv{opacity:0;transition:opacity .4s}.top5 li.land .mv{opacity:1}
+.notes{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.note{margin:0;padding:12px 16px;border-radius:14px;background:var(--panel);border:2px solid var(--gold);font:600 18px/1.3 Inter,sans-serif;color:var(--gold2);animation:rvIn .5s ease-out both;animation-delay:2.5s}
 .top5 .pl{font:700 30px Oswald,sans-serif;color:var(--goldd)}
 .top5 .nm{font:700 clamp(22px,2.6vw,32px)/1.1 Oswald,sans-serif;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.top5 .pt{font:700 clamp(22px,2.6vw,30px) Oswald,sans-serif;text-align:right}
+.top5 .pt{font:700 clamp(22px,2.6vw,30px) Oswald,sans-serif;text-align:right;white-space:nowrap}
 .mv{font:600 15px Inter,sans-serif;color:#6b7f82;text-align:center}.mv.up{color:#1E8A55}.mv.down{color:#B0413A}
 .hot{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;background:#FFE7D1;color:#B8461B;font:700 14px Inter,sans-serif}
 .flame{flex:none;vertical-align:-4px}
@@ -112,8 +123,8 @@ const CATS=(window.BLOFF_KATEGORIER||[]).concat([{id:'egne',navn:'Egne spørsmå
 const BANK=(window.BLOFF_SPORSMAL||[]).filter(x=>Array.isArray(x)&&x[1]&&x[2]).map(x=>({c:x[0],q:x[1],a:x[2],alt:x[3]||[]}));
 const catName=id=>(CATS.find(c=>c.id===id)||{}).navn||'';
 
-const S=Object.assign({ansT:30,voteT:20,right:1000,fool:500,know:500,rounds:10,cats:CATS.filter(c=>c.id!=='egne').map(c=>c.id),custom:''},ls.get('set2',{}));
-const saveS=()=>ls.set('set2',S);
+const S=Object.assign({ansT:30,voteT:10,right:1000,rightMin:750,fool:500,know:500,showAuth:false,rounds:10,cats:CATS.filter(c=>c.id!=='egne').map(c=>c.id),custom:''},(()=>{const o=ls.get('set2',null);if(o){delete o.voteT;return o}return{}})(),ls.get('set3',{}));
+const saveS=()=>ls.set('set3',S);
 let mode=null,peer=null,conn=null,netOK=false,netState='connecting',lastData=0,code='';const conns=new Map();const PREFIX='bbbloff-bbpodden-';
 const params=new URLSearchParams(location.search);
 
@@ -128,7 +139,7 @@ function startGame(){
   const src=pool();
   if(!src.length){toast('Velg minst én kategori med spørsmål.');return}
   H.preview=!Object.keys(H.players).length;
-  for(const p of Object.values(H.players)){p.s=0;p.streak=0;p.prev=0}
+  for(const p of Object.values(H.players)){p.s=0;p.streak=0;p.prev=0;p.fooled=0;p.fNoted=0}
   H.queue=shuffle(src);H.R=0;H.total=Math.min(S.rounds,H.queue.length);nextRound();
 }
 function nextRound(){
@@ -150,7 +161,7 @@ function input(pid,name,ans,vote){
   }
   if(H.ph==='vote'&&vote&&vote.k===r.k){
     const o=r.opts.find(o=>o.id===vote.o);
-    if(o&&!o.authors.includes(pid)&&!r.knew.includes(pid)&&r.votes[pid]!==o.id){r.votes[pid]=o.id;dirty=true}
+    if(o&&!o.authors.includes(pid)&&!r.knew.includes(pid)&&r.votes[pid]!==o.id){r.votes[pid]=o.id;if(!r.vt)r.vt={};r.vt[pid]=Date.now();if(!r.first)r.first=Date.now();dirty=true}
   }
 }
 function buildOpts(){
@@ -167,20 +178,21 @@ function score(){
   for(const pid of r.knew)add(pid,S.know);
   for(const[pid,oid]of Object.entries(r.votes)){
     const o=r.opts.find(x=>x.id===oid);if(!o)continue;
-    if(o.truth){add(pid,S.right);r.right.push(pid)}
-    else{r.wrong.push(pid);const au=o.authors.filter(a=>a!==pid);for(const a of au)add(a,Math.round(S.fool/au.length))}
+    if(o.truth){const span=Math.max(1,(r.vEnd||Date.now())-(r.first||0)),f=Math.min(1,Math.max(0,((r.vt&&r.vt[pid])||r.first||0)-(r.first||0))/span);r.rp=r.rp||{};r.rp[pid]=Math.round(S.right-(S.right-Math.min(S.right,S.rightMin))*f);add(pid,r.rp[pid]);r.right.push(pid)}
+    else{r.wrong.push(pid);const au=o.authors.filter(a=>a!==pid);for(const a of au){add(a,Math.round(S.fool/au.length));if(H.players[a])H.players[a].fooled=(H.players[a].fooled||0)+1}}
   }
   for(const[id,p]of Object.entries(H.players)){if(r.right.includes(id)||r.knew.includes(id))p.streak=(p.streak||0)+1;else p.streak=0}
+  r.notes=[];for(const[id,p]of Object.entries(H.players)){const f=p.fooled||0,was=p.fNoted||0;const m=[10,5,3].find(x=>f>=x&&was<x);if(m){p.fNoted=m;r.notes.push({n:p.n,m,f})}}
 }
 function advance(){
-  if(H.ph==='answer'){buildOpts();if(H.preview)setPhase('reveal',0);else setPhase('vote',S.voteT)}
+  if(H.ph==='answer'){buildOpts();if(H.preview)setPhase('reveal',0);else{setPhase('vote',S.voteT);H.round.vEnd=H.deadline}}
   else if(H.ph==='vote'){score();setPhase('reveal',0)}
   else if(H.ph==='reveal'){if(H.preview)nextRound();else setPhase('score',0)}
   else if(H.ph==='score')nextRound();
 }
 function pub(){
   const r=H.round,ph=H.ph;
-  const ps=Object.entries(H.players).map(([id,p])=>({id,n:p.n,s:p.s,st:p.streak||0,pv:p.prev||0,b:!!p.bot,on:mode==='local'||H.online.has(id)||!!p.bot,d:ph==='answer'?!!(r&&r.ans[id]):ph==='vote'?!!(r&&(r.votes[id]||r.knew.includes(id))):false}));
+  const ps=Object.entries(H.players).map(([id,p])=>({id,n:p.n,s:p.s,g:(r&&r.gain[id])||0,st:p.streak||0,pv:p.prev||0,b:!!p.bot,on:mode==='local'||H.online.has(id)||!!p.bot,d:ph==='answer'?!!(r&&r.ans[id]):ph==='vote'?!!(r&&(r.votes[id]||r.knew.includes(id))):false}));
   const st={ph,R:H.R,N:H.total||S.rounds,ps,left:H.deadline?Math.max(0,Math.ceil((H.deadline-Date.now())/1000)):0,T:ph==='answer'?S.ansT:S.voteT};
   if(r){st.q=r.q;st.c=r.c;st.k=r.k;st.rej=[];st.kn=r.knew;st.kp=S.know}
   if(r&&(ph==='vote'||ph==='reveal')){st.o=r.opts.map(o=>({id:o.id,t:o.t}));st.own={};for(const o of r.opts)for(const a of o.authors)st.own[a]=o.id}
@@ -201,8 +213,8 @@ function botTick(now){
       input(id,null,{k:r.k,t},null);
     }
     if(H.ph==='vote'&&!r.votes[id]&&!r.knew.includes(id)){
-      if(!r.vt)r.vt=now;if(!r.bv)r.bv={};if(!r.bv[id])r.bv[id]=1500+Math.random()*5000;
-      if(now-r.vt>r.bv[id]){const ok=r.opts.filter(o=>!o.authors.includes(id));const tr=ok.find(o=>o.truth);
+      if(!r.bvt)r.bvt=now;if(!r.bv)r.bv={};if(!r.bv[id])r.bv[id]=800+Math.random()*Math.max(2000,S.voteT*700);
+      if(now-r.bvt>r.bv[id]){const ok=r.opts.filter(o=>!o.authors.includes(id));const tr=ok.find(o=>o.truth);
         const pick=Math.random()<.45&&tr?tr:ok[Math.floor(Math.random()*ok.length)];if(pick)input(id,null,null,{k:r.k,o:pick.id})}
     }
   }
@@ -254,6 +266,26 @@ function updTimer(){
 setInterval(()=>{if(mode==='player')updTimer()},250);
 function setRnd(ph,R,N){$('#rnd').textContent=(ph&&ph!=='lobby'&&ph!=='end')?`Runde ${R} / ${N}`:''}
 
+/* ---------- poengteller (topp 5) ---------- */
+function countUp(){
+  const lis=[...document.querySelectorAll('#top5 li')];if(!lis.length)return;
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const easeLow=t=>1-(1-t)*(1-t),easeTop=t=>1-Math.pow(1-t,4);
+  let start=350,lastTick=0;const plan=[];
+  for(let k=lis.length-1;k>=0;k--){const li=lis[k],i=+li.dataset.i,from=+li.dataset.from,to=+li.dataset.to;
+    const dur=to===from?350:i===0?2400:i===1?1800:950;plan.push({li,from,to,start,dur,ease:i<=1?easeTop:easeLow,done:false});start+=dur/2}
+  const t0=performance.now();
+  const step=now=>{const t=now-t0;let live=false;
+    for(const p of plan){const el=p.li.querySelector('.pv');
+      if(reduce){el.textContent=p.to;p.li.classList.add('land');continue}
+      if(t<p.start){live=true;continue}
+      const x=Math.min(1,(t-p.start)/p.dur);el.textContent=Math.round(p.from+(p.to-p.from)*p.ease(x));p.li.classList.add('go');
+      if(x<1){live=true;if(p.to>p.from&&now-lastTick>70){lastTick=now;tone(1700+Math.random()*300,.03,0,'square',.035)}}
+      else if(!p.done){p.done=true;p.li.classList.add('land');if(p.to>p.from)tone(p.li.dataset.i==='0'?1568:1319,.25,0,'triangle',.22)}}
+    if(live&&document.getElementById('top5'))requestAnimationFrame(step)};
+  requestAnimationFrame(step);
+}
+
 /* ---------- VERT: visning ---------- */
 const nm=id=>H.players[id]?H.players[id].n:'?';
 function board(ps,gain){
@@ -263,10 +295,11 @@ function board(ps,gain){
 function renderHost(){
   const s=pub(),r=H.round,local=mode==='local';
   setRnd(s.ph,s.R,s.N);
-  const key=JSON.stringify([s.ph,s.R,s.ps,s.rej,mode,H.preview]);
-  if(key===lastHostKey&&s.ph!=='lobby')return;lastHostKey=key;
-  if(s.ph==='lobby'){if(document.activeElement&&app.contains(document.activeElement)&&document.activeElement.matches('input,textarea'))return renderChipsOnly(s);return app.innerHTML=hostLobby(s)}
+  const key=JSON.stringify([s.ph,s.R,mode,H.preview,(s.ph==='lobby'||s.ph==='end')?s.ps:s.ps.map(p=>p.id)]);
   const chips=`<div class="chips" id="chips">${s.ps.map(p=>`<${local&&!p.d?'button':'span'} class="chip ${p.d?'done':''} ${p.on?'':'off'}" ${local&&!p.d?`data-act="lp" data-id="${esc(p.id)}"`:''}>${p.d?'✓ ':''}${esc(p.n)}</${local&&!p.d?'button':'span'}>`).join('')}</div>`;
+  if(key===lastHostKey&&s.ph!=='lobby'){const c=$('#chips');if(c&&(s.ph==='answer'||s.ph==='vote'))c.outerHTML=chips;return}
+  lastHostKey=key;
+  if(s.ph==='lobby'){if(document.activeElement&&app.contains(document.activeElement)&&document.activeElement.matches('input,textarea'))return renderChipsOnly(s);return app.innerHTML=hostLobby(s)}
   if(s.ph==='answer'){
     if(H.preview){app.innerHTML=`<div class="card pop"><p class="small" style="color:#5b6b6b">Gjennomgang uten spillere</p>${r.c?`<span class="cat">${esc(r.c)}</span>`:''}<h2 class="qtxt">${qHtml(r.q)}</h2></div>
     <div class="row" style="margin-top:18px;justify-content:space-between"><p class="lead" style="margin:0">Tenk på hva som kunne vært en god bløff, og vis svaret når dere er klare.</p><div class="row"><button class="btn ghost" data-act="skip">Hopp over</button><button class="btn" data-act="adv">Vis svar →</button></div></div>`;return}
@@ -286,18 +319,21 @@ function renderHost(){
     const authGain=(o,a)=>pickers(o).filter(p=>p!==a).reduce((t,p)=>{const au=o.authors.filter(x=>x!==p);return t+Math.round(S.fool/au.length)},0);
     app.innerHTML=`<div class="card">${r.c?`<span class="cat">${esc(r.c)}</span>`:''}<h2 class="qtxt" style="font-size:clamp(24px,3vw,38px)">${qHtml(r.q)}</h2></div>
     <div class="grid2"><div class="opts" style="margin:0;align-content:start">${ordered.map((o,i)=>{const d=i*.7,pk=pickers(o);
-      const head=o.truth?`<span class="tag">RIKTIG SVAR</span>${r.knew.length?r.knew.map((a,k)=>`<span class="pk win" style="animation-delay:${(d+.3+k*.12).toFixed(2)}s">${esc(nm(a))} skrev det<span class="burst" style="animation-delay:${(d+.5+k*.12).toFixed(2)}s">+${S.know}</span></span>`).join(''):''}`
-        :`<span class="tag">Bløff fra</span>${o.authors.map((a,k)=>{const g=authGain(o,a);return`<span class="pk au ${g?'win':''}" style="animation-delay:${(d+.25+k*.1).toFixed(2)}s">${esc(nm(a))}${g?`<span class="burst" style="animation-delay:${(d+.5+pk.length*.15).toFixed(2)}s">+${g}</span>`:''}</span>`}).join('')}`;
-      const pks=pk.length?pk.map((p,k)=>`<span class="pk ${o.truth?'win':'lose'}" style="animation-delay:${(d+.45+k*.15).toFixed(2)}s">${esc(nm(p))}${o.truth?`<span class="burst" style="animation-delay:${(d+.6+k*.15).toFixed(2)}s">+${S.right}</span>`:''}</span>`).join(''):'<span class="small" style="color:#5b6b6b">Ingen valgte denne</span>';
-      return`<div class="opt rv ${o.truth?'truth':'lie'}" style="animation-delay:${d.toFixed(2)}s;cursor:default"><div class="pks">${head}</div><div class="otxt">${esc(o.t)}</div><div class="pks">${pks}</div></div>`}).join('')}</div>
+      const head=o.truth?`<span class="tag">RIKTIG SVAR</span>${S.showAuth&&r.knew.length?r.knew.map((a,k)=>`<span class="pk win" style="animation-delay:${(d+.3+k*.12).toFixed(2)}s">${esc(nm(a))} skrev det<span class="burst" style="animation-delay:${(d+.5+k*.12).toFixed(2)}s">+${S.know}</span></span>`).join(''):''}`
+        :!S.showAuth?'':`<span class="tag">Bløff fra</span>${o.authors.map((a,k)=>{const g=authGain(o,a);return`<span class="pk au ${g?'win':''}" style="animation-delay:${(d+.25+k*.1).toFixed(2)}s">${esc(nm(a))}${g?`<span class="burst" style="animation-delay:${(d+.5+pk.length*.15).toFixed(2)}s">+${g}</span>`:''}</span>`}).join('')}`;
+      const pks=pk.length?pk.map((p,k)=>`<span class="pk ${o.truth?'win':'lose'}" style="animation-delay:${(d+.45+k*.15).toFixed(2)}s">${esc(nm(p))}${o.truth?`<span class="burst" style="animation-delay:${(d+.6+k*.15).toFixed(2)}s">+${(r.rp&&r.rp[p])||S.right}</span>`:''}</span>`).join(''):'<span class="small" style="color:#5b6b6b">Ingen valgte denne</span>';
+      return`<div class="opt rv ${o.truth?'truth':'lie'}" style="animation-delay:${d.toFixed(2)}s;cursor:default">${head?`<div class="pks">${head}</div>`:''}<div class="otxt">${esc(o.t)}</div><div class="pks">${pks}</div></div>`}).join('')}</div>
     <div class="panel"><h2>Denne runden</h2>${board(s.ps,r.gain)}<div class="row" style="margin-top:16px"><button class="btn" data-act="adv">Vis stillingen →</button></div></div></div>`;
   }else if(s.ph==='score'){
     const sorted=s.ps.slice().sort((a,b)=>b.s-a.s);let place=0,prev=null;
-    const rows=sorted.map((p,i)=>{if(p.s!==prev){place=i+1;prev=p.s}return{...p,place,now:i+1}}).slice(0,5);
-    const hot=s.ps.filter(p=>p.st>=5).sort((a,b)=>b.st-a.st);
-    app.innerHTML=`<div class="card pop"><span class="cat">Etter runde ${H.R} av ${H.total}</span><h2 class="qtxt">Topp 5</h2>
-    <ol class="top5">${rows.map((p,i)=>{const ch=H.R>1&&p.pv?p.pv-p.place:0;return`<li style="animation-delay:${(i*.12).toFixed(2)}s"><span class="pl">${p.place}</span><span class="nm">${esc(p.n)}${p.st>=5?`<span class="hot"><svg class="flame" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2c1 4-3 5-3 9a3 3 0 0 0 6 0c0-1-.5-2-1-3 3 2 4 4.5 4 7a6 6 0 0 1-12 0c0-5 5-7 6-13z" fill="#E8692E"/><path d="M12 13c.5 2-1.5 2.5-1.5 4.5a1.5 1.5 0 0 0 3 0c0-1.2-.6-2.4-1.5-4.5z" fill="#F6C95C"/></svg>${p.st} på rad</span>`:''}</span><span class="mv ${ch>0?'up':ch<0?'down':''}">${ch>0?'▲ '+ch:ch<0?'▼ '+(-ch):'–'}</span><span class="pt">${p.s}</span></li>`}).join('')}</ol></div>
+    const rows=sorted.map((p,i)=>{if(p.s!==prev){place=i+1;prev=p.s}return{...p,place}}).slice(0,5);
+    const hot=s.ps.filter(p=>p.st>=5).sort((a,b)=>b.st-a.st),notes=r.notes||[];
+    const noteTxt=n=>n.m>=10?`${esc(n.n)} har lurt kompisene hele ${n.f} ganger. Bløffkongen!`:n.m>=5?`${esc(n.n)} har lurt kompisene ${n.f} ganger.`:`${esc(n.n)} har lurt kompisene ${n.f} ganger allerede.`;
+    app.innerHTML=`<div class="card"><span class="cat">Etter runde ${H.R} av ${H.total}</span><h2 class="qtxt">Topp 5</h2>
+    <ol class="top5" id="top5">${rows.map((p,i)=>{const ch=H.R>1&&p.pv?p.pv-p.place:0;return`<li data-i="${i}" data-from="${p.s-p.g}" data-to="${p.s}"><span class="pl">${p.place}</span><span class="nm">${esc(p.n)}${p.st>=5?`<span class="hot"><svg class="flame" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2c1 4-3 5-3 9a3 3 0 0 0 6 0c0-1-.5-2-1-3 3 2 4 4.5 4 7a6 6 0 0 1-12 0c0-5 5-7 6-13z" fill="#E8692E"/><path d="M12 13c.5 2-1.5 2.5-1.5 4.5a1.5 1.5 0 0 0 3 0c0-1.2-.6-2.4-1.5-4.5z" fill="#F6C95C"/></svg>${p.st} på rad</span>`:''}</span><span class="mv ${ch>0?'up':ch<0?'down':''}">${ch>0?'▲ '+ch:ch<0?'▼ '+(-ch):'–'}</span><span class="pt"><span class="gn2">${p.g?'+'+p.g:''}</span><span class="pv">${p.s-p.g}</span></span></li>`}).join('')}</ol></div>
+    ${notes.length?`<div class="notes">${notes.map(n=>`<p class="note">${noteTxt(n)}</p>`).join('')}</div>`:''}
     <div class="row" style="margin-top:18px;justify-content:space-between">${hot.length?`<p class="lead" style="margin:0"><svg class="flame" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2c1 4-3 5-3 9a3 3 0 0 0 6 0c0-1-.5-2-1-3 3 2 4 4.5 4 7a6 6 0 0 1-12 0c0-5 5-7 6-13z" fill="#E8692E"/><path d="M12 13c.5 2-1.5 2.5-1.5 4.5a1.5 1.5 0 0 0 3 0c0-1.2-.6-2.4-1.5-4.5z" fill="#F6C95C"/></svg> Hot streak: ${hot.map(p=>esc(p.n)+' ('+p.st+')').join(', ')}</p>`:'<span></span>'}<button class="btn" data-act="adv">${H.R>=H.total?'Se vinneren →':'Neste spørsmål →'}</button></div>`;
+    countUp();
   }else if(s.ph==='end'&&H.preview){
     app.innerHTML=`<div class="card pop" style="text-align:center"><p style="margin:0;color:#5b6b6b">Gjennomgang ferdig</p><h2 class="big">${H.total} spørsmål</h2></div>
     <div class="row" style="margin-top:18px;justify-content:center"><button class="btn" data-act="start">Ta en runde til</button><button class="btn ghost" data-act="lobby">Tilbake til lobbyen</button></div>`;
@@ -315,18 +351,20 @@ function hostLobby(s){
     ${local?`<form class="row" data-form="add"><input id="addn" maxlength="20" placeholder="Navn" style="flex:1;min-width:160px"><button class="btn">Legg til</button></form>`:`<p class="lead" style="margin-top:0">Gutta scanner QR-koden eller går inn på siden og skriver koden.</p>`}
     <div class="chips" id="lchips">${lobbyChips(s)}</div><div class="row" style="margin-top:12px"><button class="chip" data-act="bots">Legg til testspillere</button>${s.ps.some(p=>p.b)?'<button class="chip" data-act="nobots">Fjern testspillere</button>':''}</div></div><div class="card" style="margin-top:18px"><h2 class="qtxt">Hvem lurer hvem?</h2>
     <p>Et spørsmål med ett riktig svar dukker opp. Alle skriver en <b>bløff</b>. Så ser alle alle svarene og velger det de tror er riktig.</p>
-    <p style="margin:0"><b>${S.right}</b> poeng for å velge riktig · <b>${S.fool}</b> poeng for hver kompis som går på bløffen din. Skriver du det riktige svaret, får du <b>${S.know}</b> poeng og står over stemmingen.</p></div></div>
+    <p style="margin:0"><b>${S.rightMin}–${S.right}</b> poeng for å velge riktig (raskest får mest) · <b>${S.fool}</b> poeng for hver kompis som går på bløffen din. Skriver du det riktige svaret, får du <b>${S.know}</b> poeng og står over stemmingen.</p></div></div>
     <div class="panel"><h2>Innstillinger</h2><div class="set">
       <label>Svartid (sek)<input type="number" min="10" max="300" data-set="ansT" value="${S.ansT}"></label>
       <label>Stemmetid (sek)<input type="number" min="10" max="300" data-set="voteT" value="${S.voteT}"></label>
       <label>Antall runder<input type="number" min="1" max="50" data-set="rounds" value="${S.rounds}"></label>
       <label>Poeng for riktig<input type="number" min="0" step="100" data-set="right" value="${S.right}"></label>
       <label>Poeng per lurt kompis (deles hvis flere skrev samme)<input type="number" min="0" step="100" data-set="fool" value="${S.fool}"></label>
-      <label>Poeng for å skrive riktig svar<input type="number" min="0" step="100" data-set="know" value="${S.know}"></label></div>
+      <label>Poeng for å skrive riktig svar<input type="number" min="0" step="100" data-set="know" value="${S.know}"></label>
+      <label>Minste poeng for riktig (sent svar)<input type="number" min="0" step="50" data-set="rightMin" value="${S.rightMin}"></label></div>
       <p class="small" style="margin:14px 0 4px">Kategorier (${pool().length} spørsmål valgt)</p>
       <div class="catchips">${CATS.map(c=>`<button class="chip ${S.cats.includes(c.id)?'done':''}" data-act="cat" data-v="${c.id}" aria-pressed="${S.cats.includes(c.id)}">${esc(c.navn)} (${catCount(c.id)})</button>`).join('')}</div>
       <div class="row"><button class="chip" data-act="catall">Velg alle</button></div>
       ${S.cats.includes('egne')?`<textarea rows="6" data-set="custom" style="margin-top:10px" placeholder="Ett spørsmål per linje:&#10;Simon har aldri ___ | spist sushi | sushi">${esc(S.custom)}</textarea><p class="small">Format: Spørsmål | Riktig svar | andre godkjente svar. Bruk ___ der svaret skal stå.</p>`:''}
+      <p class="small" style="margin:14px 0 4px">Avsløring</p><div class="row"><button class="chip ${S.showAuth?'done':''}" data-act="auth" aria-pressed="${S.showAuth}">Vis hvem som skrev bløffene</button></div>
       <div class="row" style="margin-top:16px"><button class="btn" data-act="start">${s.ps.length?'Start spillet':'Gå gjennom spørsmålene'}</button></div></div></div>`;
 }
 
@@ -459,6 +497,7 @@ document.addEventListener('click',e=>{
   else if(a==='start')startGame();
   else if(a==='adv')advance();
   else if(a==='skip')nextRound();
+  else if(a==='auth'){S.showAuth=!S.showAuth;saveS();lastHostKey='';renderHost()}
   else if(a==='bots')addBots();
   else if(a==='nobots')removeBots();
   else if(a==='lobby'){H.ph='lobby';H.round=null;lastHostKey='';changed()}
