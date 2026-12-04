@@ -4549,7 +4549,217 @@ Ukrainsk | Ukrainian
 Malayalam
 Xiang-kinesisk | Xiang, Hunanesisk`
 };
-const BUILTINS=[SAMPLE,CLUB100,PLAST,PLPENS,LALIGA,SERIEAGOALS,LIGUE1GOALS,UCLGOALS,UCLAST,CG_RMA,CG_FCB,CG_MUN,CG_ARS,CG_CHE,CG_PSG,PLAPPS,PLREDS,PLYEL,PLDUELS,EUROCLUBS,LEAGUE7,LEAGUE12,NORCAPS,PLTABLE,ESTABLE,LALIGATABLE,SERIEATABLE,BUNDESTABLE,TRANSFERS,BDO26,BDO25,BDO24,BDO23,F1WINS,F1WINS00,F1WINS10,F1POLES10,AREA,POP,GDP,TAX,MIL,HEALTH,ELEV,FOREST,MEDAGE,ALCO,TOBAC,LIFE,BEDS,ELEC,RENT,TRAMS,DATAC,CITIES,VISITS,LISTENERS,SONGS,INSTA,NORINSTA,LANGS,MCAP,FORBES];
+const CAPPOP={
+  id:'capital-pop',
+  name:"Byer – største hovedsteder etter innbyggere",
+  source:"Wikipedia: List of national capitals by population (hentet desember 2026). Teller bare selve hovedstaden, ikke hele storbyområdet. Hongkong er utelatt siden det ikke er en nasjonal hovedstad, så lista har 99 navn.",
+  text:`Beijing | Peking
+Tokyo
+Moskva | Moscow
+Kinshasa
+Jakarta
+Lima
+Kairo | Cairo
+Seoul
+Mexico by | Mexico City, Ciudad de Mexico
+London
+Dhaka | Dacca
+Teheran | Tehran
+Bangkok
+Hanoi
+Bagdad | Baghdad
+Riyadh | Riad
+Bogotá | Bogota
+Santiago
+Singapore
+Ankara
+Kabul
+Nairobi
+Amman
+Alger | Algiers
+Berlin
+Madrid
+Buenos Aires
+Addis Abeba | Addis Ababa
+Brasília | Brasilia
+Guatemala by | Guatemala City
+Pretoria
+Kyiv | Kiev, Kijev
+Pyongyang | Pjongjang
+Tasjkent | Tashkent
+Quito
+Yaoundé | Yaounde
+Roma | Rome
+Lusaka
+Khartoum
+Taipei
+Sana | Sanaa
+Luanda
+Ouagadougou
+Accra
+Mogadishu
+Baku
+Phnom Penh
+Caracas
+Paris
+Havanna | Havana
+Harare
+Damaskus | Damascus
+Minsk
+Wien | Vienna
+Warszawa | Warsaw, Warszaw
+Manila
+Bamako
+Kuala Lumpur
+București | Bucuresti, Bukarest, Bucharest
+Budapest
+Brazzaville
+Beograd | Belgrade
+Kampala
+Conakry
+Astana
+Ulan Bator | Ulaanbaatar
+Tegucigalpa
+Dakar
+Praha | Prague, Prag
+Niamey
+Montevideo
+Sofia
+Muskat | Muscat
+Antananarivo
+Abuja
+Tbilisi
+Nouakchott
+Doha
+Tripoli
+Naypyidaw | Naypyitaw
+Kigali
+Maputo
+Santo Domingo
+Jerevan | Yerevan
+Panama by | Panama City
+Bisjkek | Bishkek
+Freetown
+Managua
+Ottawa
+Islamabad
+Monrovia
+Abu Dhabi
+Lilongwe
+Port-au-Prince
+Stockholm
+Asmara
+Jerusalem
+Vientiane
+N'Djamena | Ndjamena`
+};
+const CAPAREA={
+  id:'capital-area',
+  name:"Byer – største hovedsteder etter areal",
+  source:"Wikipedia: List of national capitals by area (hentet desember 2026). Areal i km² for selve byen. Sør-Afrika (Pretoria, Cape Town, Bloemfontein) og Bolivia (Sucre, La Paz) har flere hovedsteder, og alle er med. Hovedsteder i omstridte områder er utelatt. Like store byer deler plass.",
+  text:`Ankara
+Beijing | Peking
+Kinshasa
+Naypyidaw | Naypyitaw
+Brasília | Brasilia
+Windhoek
+Ulan Bator | Ulaanbaatar
+Vientiane
+Muskat | Muscat
+Hanoi
+Kairo | Cairo
+Ottawa
+Lima
+Dodoma
+Moskva | Moscow
+Cape Town | Kapp by, Kappstaden, Kapstaden
+Tokyo
+Baku
+Panama by | Panama City
+Yamoussoukro
+Riyadh | Riad
+Sucre
+Amman
+Bogotá | Bogota
+London
+Bangkok
+Tripoli
+Santo Domingo
+Tegucigalpa
+Mexico by | Mexico City, Ciudad de Mexico
+Abuja
+Roma | Rome
+Tirana
+Nouakchott
+Guatemala by | Guatemala City
+Harare
+Abu Dhabi
+Berlin
+Kuwait by | Kuwait City
+Kyiv | Kiev, Kijev
+Pyongyang | Pjongjang
+Canberra
+Astana
+Singapore
+Kigali
+Havanna | Havana
+Lilongwe
+Helsinki
+Nairobi
+Pretoria
+Phnom Penh
+Bagdad | Baghdad
+Jakarta
+Zagreb
+Santiago
+Tasjkent | Tashkent
+Teheran | Tehran
+Seoul
+Madrid
+Brazzaville
+Skopje
+Niamey
+Addis Abeba | Addis Ababa
+Budapest
+Pristina | Prishtina
+Warszawa | Warsaw
+Tbilisi
+Sofia
+Praha | Prague, Prag
+Oslo
+La Paz
+Asjgabat | Ashgabat
+Conakry
+Caracas
+Wien | Vienna
+Minsk
+Vilnius
+Beograd | Belgrade
+Bisjkek | Bishkek
+Kabul
+Mogadishu
+Bratislava
+Alger | Algiers
+Lusaka
+Maputo
+Khartoum
+Dhaka | Dacca
+Riga
+Wellington
+Ljubljana
+Taipei
+Managua
+Bamako
+Reykjavík | Reykjavik
+Kuala Lumpur
+București | Bucuresti, Bukarest, Bucharest
+Port Moresby
+Bloemfontein
+Jerevan | Yerevan
+Islamabad`,
+  ranks:[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 28, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 96, 98, 99, 100]
+};
+const BUILTINS=[SAMPLE,CLUB100,PLAST,PLPENS,LALIGA,SERIEAGOALS,LIGUE1GOALS,UCLGOALS,UCLAST,CG_RMA,CG_FCB,CG_MUN,CG_ARS,CG_CHE,CG_PSG,PLAPPS,PLREDS,PLYEL,PLDUELS,EUROCLUBS,LEAGUE7,LEAGUE12,NORCAPS,PLTABLE,ESTABLE,LALIGATABLE,SERIEATABLE,BUNDESTABLE,TRANSFERS,BDO26,BDO25,BDO24,BDO23,F1WINS,F1WINS00,F1WINS10,F1POLES10,AREA,POP,GDP,TAX,MIL,HEALTH,ELEV,FOREST,MEDAGE,ALCO,TOBAC,LIFE,BEDS,ELEC,RENT,TRAMS,DATAC,CITIES,CAPPOP,CAPAREA,VISITS,LISTENERS,SONGS,INSTA,NORINSTA,LANGS,MCAP,FORBES];
 const PARENTS={fotball:{label:'Fotball',icon:'⚽'},steder:{label:'Land og byer',icon:'🌍'}};
 const GROUPS=[
   {id:'goals',label:'Mål og målgivende',icon:'⚽',parent:'fotball'},
@@ -4569,7 +4779,7 @@ const GROUPS=[
 const GROUP_OF={'pl-top100':'goals','pl100-v2':'goals','pl-assists':'goals','pl-pens':'goals','laliga-goals':'goals','seriea-goals':'goals','ligue1-goals':'goals','pl-alltime-table':'tables','eliteserien-alltime-table':'tables','laliga-alltime-table':'tables','seriea-alltime-table':'tables','bundesliga-alltime-table':'tables','ucl-goals':'goals','ucl-assists':'goals','club-goals-rma':'clubgoals','club-goals-fcb':'clubgoals','club-goals-mun':'clubgoals','club-goals-ars':'clubgoals','club-goals-che':'clubgoals','club-goals-psg':'clubgoals',
   'pl-apps':'cards','pl-reds':'cards','pl-yellows':'cards','pl-duels':'cards','euro-titles':'teams','league-titles-7':'teams','league-titles-12':'teams','nor-caps':'teams',
   'transfers-eur':'transfers','f1-wins':'f1','f1-wins-2000':'f1','f1-wins-2010':'f1','f1-poles-2010':'f1','companies-mcap':'biz','sports-teams-value':'biz',
-  'spotify-songs':'musikk','spotify-listeners':'musikk','instagram':'musikk','norway-athletes-instagram':'musikk','languages-total':'sprak','city-pop':'byer','city-visitors':'byer'};
+  'spotify-songs':'musikk','spotify-listeners':'musikk','instagram':'musikk','norway-athletes-instagram':'musikk','languages-total':'sprak','city-pop':'byer','capital-pop':'byer','capital-area':'byer','city-visitors':'byer'};
 function groupOf(c){if(!c)return 'own';if(GROUP_OF[c.id])return GROUP_OF[c.id];if(/^bdo-/.test(c.id))return 'bdo';if(/^country-/.test(c.id))return 'land';return 'own'}
 function shortName(c){const g=groupOf(c);let n=c.name;if(g==='land')n=n.replace(/^Land – /,'');if(g==='byer')n=n.replace(/^Byer – /,'');if(g==='f1')n=n.replace(/^F1 – /,'');if(g==='biz')n=n.replace(/^Selskaper – /,'Selskaper: ').replace(/^Idrettslag – /,'Idrettslag: ');return n.charAt(0).toUpperCase()+n.slice(1)}
 const LS='bbpinpoint.v1';
