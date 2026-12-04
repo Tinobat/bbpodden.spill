@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BB Bløff</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Great+Vibes&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/jul.css">
+</head><body>
+
+<style>
+.hero-logo{display:block;width:min(100%,380px);height:auto;margin:0 auto}
+.join{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.qr{background:#fff;border-radius:14px;padding:8px;width:180px;height:180px}.qr svg{display:block;width:100%;height:100%}
+.code{font:700 clamp(44px,6vw,72px)/1 Oswald,sans-serif;letter-spacing:6px;color:var(--gold2)}
+@media(max-width:520px){.join{grid-template-columns:minmax(0,1fr)}.qr{width:160px;height:160px}}
+.rnd{font:600 20px Oswald,sans-serif;color:var(--mut);white-space:nowrap}
+.tm{display:none;align-items:center;justify-content:center;width:62px;height:62px;border-radius:50%;font:700 28px Oswald,sans-serif;color:var(--ink);background:conic-gradient(var(--gold2) calc(var(--p,1)*360deg),rgba(233,222,200,.25) 0)}
+.tm.on{display:flex}.tm span{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:var(--cream)}
+.tm.low span{background:var(--rose)}
+</style>
+<header class="top"><a class="brand" href="../" title="Alle BB-spill"><img class="logo" src="../assets/bb-merke.webp" alt="BB – Idrett og kultur"><h1>BB Bløff</h1></a><span class="sp"></span><span class="rnd" id="rnd"></span><div class="tm" id="tm"><span id="tmv">30</span></div><button class="ibtn" id="snd" type="button" title="Lyd av/på"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="sndw" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span class="lbl" id="sndt">Lyd på</span></button><button class="ibtn" id="fs" type="button" aria-label="Fullskjerm" title="Fullskjerm (F)" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path id="fsi" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="lbl" id="fst">Fullskjerm</span></button></header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px) 60px}
+.card{position:relative;background:var(--paper);color:var(--ink);border-radius:22px;border-top:10px solid var(--gold);padding:clamp(20px,3vw,40px);box-shadow:0 10px 0 rgba(0,0,0,.18),0 24px 50px rgba(0,0,0,.25)}
+.qtxt{font-size:clamp(30px,4.6vw,56px)}
+.blank{display:inline-block;min-width:3.2em;border-bottom:5px solid var(--gold);margin:0 .1em}
+.lead{color:var(--mut);max-width:62ch}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:999px;background:rgba(233,222,200,.12);color:var(--cream);border:2px solid rgba(233,222,200,.25);font-weight:600}
+button.chip{cursor:pointer}
+.chip.done{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.chip.off{opacity:.45}
+.chip .x{border:0;background:none;color:inherit;cursor:pointer;font-size:18px;padding:0 2px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px;margin-top:22px}
+.opt{position:relative;text-align:left;min-height:72px;padding:16px 18px;border-radius:16px;border:0;background:var(--cream);color:var(--ink);font:700 clamp(20px,2.2vw,28px)/1.15 Oswald,sans-serif;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.opt.sel{background:var(--gold2);outline:3px solid var(--paper)}
+.opt.truth{background:var(--gold);box-shadow:0 0 0 4px var(--paper),0 6px 0 rgba(0,0,0,.25)}
+.opt small{display:block;margin-top:8px;font:600 14px/1.4 Inter,sans-serif;color:#3d4f50}
+.opt .tag{display:inline-block;margin-bottom:6px;padding:2px 10px;border-radius:999px;background:var(--ink);color:var(--gold2);font:700 12px Inter,sans-serif}
+.opt.lie .tag{background:var(--rose);color:var(--ink)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:22px;margin-top:22px}
+@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);backdrop-filter:blur(4px);border:1px solid rgba(246,201,92,.28);border-radius:18px;padding:18px}
+.panel h2{font-size:26px;margin-bottom:10px}
+.board{list-style:none;margin:0;padding:0}
+.board li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(233,222,200,.12)}
+.board .pl{font:700 22px Oswald,sans-serif;width:1.6em;color:var(--gold2)}
+.board .nm{flex:1;font-weight:600}
+.board .pt{font:700 22px Oswald,sans-serif;white-space:nowrap}
+.board .gn{color:var(--gold2);font-weight:700;white-space:nowrap}
+.set{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.set label{font-size:13px;color:var(--mut)}
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.big{font-size:clamp(40px,7vw,84px)}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin-top:24px}
+.mode{display:block;text-align:left;border:0;cursor:pointer;background:var(--paper);color:var(--ink);border-radius:20px;padding:22px;min-height:150px;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+.mode b{display:block;font:700 30px/1 Oswald,sans-serif;margin-bottom:8px}
+.ok{display:inline-flex;gap:8px;align-items:center;padding:10px 16px;border-radius:12px;background:rgba(201,154,58,.18);color:var(--gold2);font-weight:700}
+.warn{padding:10px 14px;border-radius:12px;background:var(--rose);color:var(--ink);font-weight:600;margin:12px 0}
+.ov{position:fixed;inset:0;background:rgba(3,25,27,.85);display:grid;place-items:center;padding:16px;z-index:5}
+.ov .card{width:min(560px,100%)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--cream);color:var(--ink);padding:10px 18px;border-radius:999px;font-weight:600;z-index:9}
+.pop{animation:pop .35s ease-out}@keyframes pop{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
+.cat{display:inline-block;margin-bottom:10px;padding:3px 12px;border-radius:999px;background:var(--teal2);color:var(--gold2);font:600 13px Inter,sans-serif}
+.catchips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.mode{border-top:10px solid var(--gold)!important}
+</style>
+<main id="app"><div class="card pop"><h2 class="qtxt">Kobler til …</h2><p>Gjør klar bløffene.</p></div></main>
+<div id="ov"></div>
+
+<script src="../assets/jul.js"></script>
+<script src="sporsmal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const app=$('#app'),ovEl=$('#ov');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/[^\p{L}\p{N} ]/gu,' ').replace(/\s+/g,' ').trim();
+const ls={get(k,d){try{const v=localStorage.getItem('bbb_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('bbb_'+k,JSON.stringify(v))}catch(e){}}};
+const rid=()=>Math.random().toString(36).slice(2,10);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const qHtml=q=>esc(q).replace(/_{3,}/g,'<span class="blank"></span>');
+const toast=t=>{const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2600)};
+
+const CATS=(window.BLOFF_KATEGORIER||[]).concat([{id:'egne',navn:'Egne spørsmål'}]);
+const BANK=(window.BLOFF_SPORSMAL||[]).filter(x=>Array.isArray(x)&&x[1]&&x[2]).map(x=>({c:x[0],q:x[1],a:x[2],alt:x[3]||[]}));
+const catName=id=>(CATS.find(c=>c.id===id)||{}).navn||'';
+
+const S=Object.assign({ansT:30,voteT:20,right:1000,fool:500,rounds:10,cats:CATS.filter(c=>c.id!=='egne').map(c=>c.id),custom:''},ls.get('set2',{}));
+const saveS=()=>ls.set('set2',S);
+let mode=null,peer=null,conn=null,netOK=false,netState='connecting',lastData=0,code='';const conns=new Map();const PREFIX='bbbloff-bbpodden-';
+const params=new URLSearchParams(location.search);
+
+/* ---------- VERT: spillmotor ---------- */
+const H={players:{},ph:'lobby',R:0,total:0,queue:[],round:null,deadline:0,online:new Set()};
+let dirty=false,lastEmit=0,lastHostKey='';
+const act=()=>Object.keys(H.players).filter(p=>mode==='local'||H.online.has(p));
+const parseCustom=()=>S.custom.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(x=>x[0]&&x[1]).map(x=>({c:'egne',q:x[0],a:x[1],alt:x.slice(2).filter(Boolean)}));
+const pool=()=>BANK.filter(q=>S.cats.includes(q.c)).concat(S.cats.includes('egne')?parseCustom():[]);
+const catCount=id=>id==='egne'?parseCustom().length:BANK.filter(q=>q.c===id).length;
+function startGame(){
+  const src=pool();
+  if(!src.length){toast('Velg minst én kategori med spørsmål.');return}
+  if(!Object.keys(H.players).length){toast('Ingen spillere ennå.');return}
+  for(const p of Object.values(H.players))p.s=0;
+  H.queue=shuffle(src);H.R=0;H.total=Math.min(S.rounds,H.queue.length);nextRound();
+}
+function nextRound(){
+  if(H.R>=H.total){H.round=null;setPhase('end',0);return}
+  const{c,q,a,alt}=H.queue[H.R];H.R++;
+  H.round={k:rid(),c:catName(c),q,a,alt:alt||[],ans:{},rej:new Set(),opts:[],votes:{},gain:{}};
+  setPhase('answer',S.ansT);
+}
+function setPhase(ph,secs){H.ph=ph;H.deadline=secs?Date.now()+secs*1000:0;changed()}
+const isTruth=t=>{const n=norm(t);return!!n&&[H.round.a,...H.round.alt].some(x=>norm(x)===n)};
+function input(pid,name,ans,vote){
+  let p=H.players[pid];
+  if(!p){if(!name)return;p=H.players[pid]={n:String(name).slice(0,20),s:0};dirty=true}
+  else if(name&&p.n!==name){p.n=String(name).slice(0,20);dirty=true}
+  const r=H.round;if(!r)return;
+  if(H.ph==='answer'&&ans&&ans.k===r.k&&typeof ans.t==='string'){
+    const t=ans.t.trim().slice(0,80);if(!t)return;
+    if(isTruth(t)){if(!r.rej.has(pid)||r.ans[pid]){r.rej.add(pid);delete r.ans[pid];dirty=true}}
+    else if(r.ans[pid]!==t){r.ans[pid]=t;r.rej.delete(pid);dirty=true}
+  }
+  if(H.ph==='vote'&&vote&&vote.k===r.k){
+    const o=r.opts.find(o=>o.id===vote.o);
+    if(o&&!o.authors.includes(pid)&&r.votes[pid]!==o.id){r.votes[pid]=o.id;dirty=true}
+  }
+}
+function buildOpts(){
+  const r=H.round,g=new Map();
+  for(const[pid,t]of Object.entries(r.ans)){const k=norm(t);if(!g.has(k))g.set(k,{t,authors:[]});g.get(k).authors.push(pid)}
+  r.opts=shuffle([...g.values(),{t:r.a,authors:[],truth:true}]).map((o,i)=>({...o,id:'o'+i}));
+}
+function score(){
+  const r=H.round,add=(p,v)=>{r.gain[p]=(r.gain[p]||0)+v;if(H.players[p])H.players[p].s+=v};
+  for(const[pid,oid]of Object.entries(r.votes)){
+    const o=r.opts.find(x=>x.id===oid);if(!o)continue;
+    if(o.truth)add(pid,S.right);else for(const a of o.authors)if(a!==pid)add(a,S.fool);
+  }
+}
+function advance(){
+  if(H.ph==='answer'){buildOpts();setPhase('vote',S.voteT)}
+  else if(H.ph==='vote'){score();setPhase('reveal',0)}
+  else if(H.ph==='reveal')nextRound();
+}
+function pub(){
+  const r=H.round,ph=H.ph;
+  const ps=Object.entries(H.players).map(([id,p])=>({id,n:p.n,s:p.s,on:mode==='local'||H.online.has(id),d:ph==='answer'?!!(r&&r.ans[id]):ph==='vote'?!!(r&&r.votes[id]):false}));
+  const st={ph,R:H.R,N:H.total||S.rounds,ps,left:H.deadline?Math.max(0,Math.ceil((H.deadline-Date.now())/1000)):0,T:ph==='answer'?S.ansT:S.voteT};
+  if(r){st.q=r.q;st.c=r.c;st.k=r.k;st.rej=[...r.rej]}
+  if(r&&(ph==='vote'||ph==='reveal')){st.o=r.opts.map(o=>({id:o.id,t:o.t}));st.own={};for(const o of r.opts)for(const a of o.authors)st.own[a]=o.id}
+  if(r&&ph==='reveal'){st.tr=r.opts.find(o=>o.truth).id;st.v=r.votes;st.g=r.gain;st.au={};for(const o of r.opts)st.au[o.id]=o.authors}
+  return st;
+}
+function emitState(){if(mode!=='host')return;lastEmit=Date.now();const st=pub();for(const c of conns.keys())if(c.open)try{c.send(st)}catch(e){}}
+function changed(){renderHost();emitState()}
+setInterval(()=>{
+  if(mode!=='host'&&mode!=='local')return;
+  const now=Date.now(),a=act(),r=H.round;
+  if(H.ph==='answer'&&(now>=H.deadline||(a.length&&a.every(p=>r.ans[p]))))advance();
+  else if(H.ph==='vote'&&(now>=H.deadline||(a.length&&a.every(p=>r.votes[p]))))advance();
+  if(dirty){dirty=false;changed()}
+  updTimer();
+  if(now-lastEmit>1500)emitState();
+},250);
+
+/* ---------- lyd ---------- */
+let AC=null,soundOn=ls.get('snd',true),lastSec=null,secKey='';
+function ac(){try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}if(AC&&AC.state==='suspended')AC.resume()}catch(e){}return AC}
+function tone(f,d,t0,type,vol){const a=ac();if(!a||!soundOn)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+(t0||0);o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol||.3,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.05)}
+const sndTen=()=>{tone(1047,.5,0,'triangle',.35);tone(1319,.5,.16,'triangle',.3);tone(1568,.7,.32,'triangle',.28)};
+const sndTick=n=>{const f={3:660,2:784,1:988}[n];tone(f,.22,0,'square',.13);tone(f*2,.12,0,'sine',.08)};
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+function alarm(s,key,phone){
+  if(key!==secKey){secKey=key;lastSec=s;return}
+  if(lastSec!==null&&s<lastSec){
+    if(s===10&&lastSec>10){phone?buzz([120,80,120]):sndTen()}
+    else if(s>=1&&s<=3){phone?buzz(90):sndTick(s)}
+  }
+  lastSec=s;
+}
+function sndUi(){$('#sndt').textContent=soundOn?'Lyd på':'Lyd av';$('#sndw').style.display=soundOn?'':'none';$('#snd').setAttribute('aria-pressed',String(soundOn))}
+$('#snd').addEventListener('click',()=>{soundOn=!soundOn;ls.set('snd',soundOn);sndUi();if(soundOn){ac();tone(880,.15,0,'sine',.2)}});
+sndUi();
+document.addEventListener('pointerdown',()=>{if(soundOn)ac()},{once:true});
+
+/* ---------- tidtaker ---------- */
+let st=null,stAt=0;
+function updTimer(){
+  const tm=$('#tm');let left=0,T=60,on=false;
+  if(mode==='host'||mode==='local'){on=!!H.deadline;left=Math.max(0,(H.deadline-Date.now())/1000);T=H.ph==='answer'?S.ansT:S.voteT}
+  else if(st&&(st.ph==='answer'||st.ph==='vote')){on=true;left=Math.max(0,st.left-(Date.now()-stAt)/1000);T=st.T||60}
+  tm.classList.toggle('on',on);if(!on){secKey='';return}
+  const sec=Math.ceil(left);
+  if(mode==='player')alarm(sec,(st.k||'')+st.ph,true);else alarm(sec,(H.round?H.round.k:'')+H.ph,false);
+  $('#tmv').textContent=sec;tm.style.setProperty('--p',Math.min(1,left/T));tm.classList.toggle('low',left<=10);
+}
+setInterval(()=>{if(mode==='player')updTimer()},250);
+function setRnd(ph,R,N){$('#rnd').textContent=(ph&&ph!=='lobby'&&ph!=='end')?`Runde ${R} / ${N}`:''}
+
+/* ---------- VERT: visning ---------- */
+const nm=id=>H.players[id]?H.players[id].n:'?';
+function board(ps,gain){
+  const s=ps.slice().sort((a,b)=>b.s-a.s);let place=0,prev=null;
+  return`<ol class="board">${s.map((p,i)=>{if(p.s!==prev){place=i+1;prev=p.s}return`<li><span class="pl">${place}</span><span class="nm">${esc(p.n)}</span>${gain&&gain[p.id]?`<span class="gn">+${gain[p.id]}</span>`:''}<span class="pt">${p.s}</span></li>`}).join('')}</ol>`;
+}
+function renderHost(){
+  const s=pub(),r=H.round,local=mode==='local';
+  setRnd(s.ph,s.R,s.N);
+  const key=JSON.stringify([s.ph,s.R,s.ps,s.rej,mode]);
+  if(key===lastHostKey&&s.ph!=='lobby')return;lastHostKey=key;
+  if(s.ph==='lobby'){if(document.activeElement&&app.contains(document.activeElement)&&document.activeElement.matches('input,textarea'))return renderChipsOnly(s);return app.innerHTML=hostLobby(s)}
+  const chips=`<div class="chips" id="chips">${s.ps.map(p=>`<${local&&!p.d?'button':'span'} class="chip ${p.d?'done':''} ${p.on?'':'off'}" ${local&&!p.d?`data-act="lp" data-id="${esc(p.id)}"`:''}>${p.d?'✓ ':''}${esc(p.n)}</${local&&!p.d?'button':'span'}>`).join('')}</div>`;
+  if(s.ph==='answer'){
+    app.innerHTML=`<div class="card pop"><p class="small" style="color:#5b6b6b">Skriv en bløff som høres riktig ut</p>${r.c?`<span class="cat">${esc(r.c)}</span>`:''}<h2 class="qtxt">${qHtml(r.q)}</h2></div>
+    <div class="row" style="margin-top:18px;justify-content:space-between"><p class="lead" style="margin:0">${local?'Trykk på navnet ditt og skriv bløffen i hemmelighet.':'Svar på mobilen. Treffer du det riktige svaret, må du skrive noe annet.'}</p><button class="btn ghost" data-act="adv">Til stemming →</button></div>${chips}`;
+  }else if(s.ph==='vote'){
+    app.innerHTML=`<div class="card"><h2 class="qtxt" style="font-size:clamp(24px,3vw,38px)">${qHtml(r.q)}</h2></div>
+    <div class="opts">${r.opts.map(o=>`<div class="opt pop">${esc(o.t)}</div>`).join('')}</div>
+    <div class="row" style="margin-top:18px;justify-content:space-between"><p class="lead" style="margin:0">${local?'Trykk på navnet ditt og velg svaret du tror er riktig.':'Velg det riktige svaret på mobilen.'}</p><button class="btn ghost" data-act="adv">Avslør nå →</button></div>${chips}`;
+  }else if(s.ph==='reveal'){
+    const rows=r.opts.slice().sort((a,b)=>(a.truth?1:0)-(b.truth?1:0));
+    app.innerHTML=`<div class="card"><h2 class="qtxt" style="font-size:clamp(24px,3vw,38px)">${qHtml(r.q)}</h2></div>
+    <div class="grid2"><div class="opts" style="margin:0;align-content:start">${rows.map(o=>{const pick=Object.keys(r.votes).filter(p=>r.votes[p]===o.id).map(nm);
+      return`<div class="opt pop ${o.truth?'truth':'lie'}"><span class="tag">${o.truth?'RIKTIG SVAR':'Bløff fra '+esc(o.authors.map(nm).join(' og '))}</span><br>${esc(o.t)}<small>${pick.length?'Valgt av '+esc(pick.join(', ')):'Ingen valgte denne'}</small></div>`}).join('')}</div>
+    <div class="panel"><h2>Poeng</h2>${board(s.ps,r.gain)}<div class="row" style="margin-top:16px"><button class="btn" data-act="adv">${H.R>=H.total?'Se vinneren →':'Neste spørsmål →'}</button></div></div></div>`;
+  }else if(s.ph==='end'){
+    const top=s.ps.slice().sort((a,b)=>b.s-a.s)[0];
+    app.innerHTML=`<div class="card pop" style="text-align:center"><p style="margin:0;color:#5b6b6b">Kveldens største bløffmaker</p><h2 class="big">${esc(top?top.n:'')}</h2><p style="font:700 28px Oswald,sans-serif;margin:6px 0 0">${top?top.s:0} poeng</p></div>
+    <div class="grid2"><div class="panel"><h2>Sluttstilling</h2>${board(s.ps)}</div><div class="panel"><h2>Igjen?</h2><p class="lead">Poengene nullstilles og nye spørsmål trekkes.</p><div class="row"><button class="btn" data-act="start">Ny runde</button><button class="btn ghost" data-act="lobby">Tilbake til lobbyen</button></div></div></div>`;
+  }
+}
+function renderChipsOnly(s){const c=$('#lchips');if(c)c.innerHTML=lobbyChips(s)}
+const lobbyChips=s=>s.ps.length?s.ps.map(p=>`<span class="chip ${p.on?'':'off'}">${esc(p.n)}<button class="x" data-act="kick" data-id="${esc(p.id)}" aria-label="Fjern ${esc(p.n)}">×</button></span>`).join(''):'<span class="small">Ingen spillere ennå.</span>';
+function hostLobby(s){
+  const local=mode==='local';
+  return`<div class="grid2" style="margin-top:0"><div>${local?'':joinPanel()}<div class="panel" style="margin-top:${local?0:18}px"><h2>Spillere</h2>
+    ${local?`<form class="row" data-form="add"><input id="addn" maxlength="20" placeholder="Navn" style="flex:1;min-width:160px"><button class="btn">Legg til</button></form>`:`<p class="lead" style="margin-top:0">Gutta scanner QR-koden eller går inn på siden og skriver koden.</p>`}
+    <div class="chips" id="lchips">${lobbyChips(s)}</div></div><div class="card" style="margin-top:18px"><h2 class="qtxt">Hvem lurer hvem?</h2>
+    <p>Et spørsmål med ett riktig svar dukker opp. Alle skriver en <b>bløff</b>. Så ser alle alle svarene og velger det de tror er riktig.</p>
+    <p style="margin:0"><b>${S.right}</b> poeng for å velge riktig · <b>${S.fool}</b> poeng for hver kompis som går på bløffen din.</p></div></div>
+    <div class="panel"><h2>Innstillinger</h2><div class="set">
+      <label>Svartid (sek)<input type="number" min="10" max="300" data-set="ansT" value="${S.ansT}"></label>
+      <label>Stemmetid (sek)<input type="number" min="10" max="300" data-set="voteT" value="${S.voteT}"></label>
+      <label>Antall runder<input type="number" min="1" max="50" data-set="rounds" value="${S.rounds}"></label>
+      <label>Poeng for riktig<input type="number" min="0" step="100" data-set="right" value="${S.right}"></label>
+      <label>Poeng per lurt kompis<input type="number" min="0" step="100" data-set="fool" value="${S.fool}"></label></div>
+      <p class="small" style="margin:14px 0 4px">Kategorier (${pool().length} spørsmål valgt)</p>
+      <div class="catchips">${CATS.map(c=>`<button class="chip ${S.cats.includes(c.id)?'done':''}" data-act="cat" data-v="${c.id}" aria-pressed="${S.cats.includes(c.id)}">${esc(c.navn)} (${catCount(c.id)})</button>`).join('')}</div>
+      <div class="row"><button class="chip" data-act="catall">Velg alle</button></div>
+      ${S.cats.includes('egne')?`<textarea rows="6" data-set="custom" style="margin-top:10px" placeholder="Ett spørsmål per linje:&#10;Simon har aldri ___ | spist sushi | sushi">${esc(S.custom)}</textarea><p class="small">Format: Spørsmål | Riktig svar | andre godkjente svar. Bruk ___ der svaret skal stå.</p>`:''}
+      <div class="row" style="margin-top:16px"><button class="btn" data-act="start">Start spillet</button></div></div></div>`;
+}
+
+/* ---------- SPILLER ---------- */
+const me={pid:ls.get('pid',null)||rid(),name:ls.get('name',''),ans:null,vote:null};ls.set('pid',me.pid);
+let lastPKey='';
+const sendPresence=()=>{if(conn&&conn.open)try{conn.send({pid:me.pid,name:me.name,ans:me.ans,vote:me.vote})}catch(e){}};
+function renderPlayer(){
+  if(!me.name||!code){lastPKey='';setRnd();app.innerHTML=`<div class="card pop" style="max-width:520px;margin:0 auto"><h2 class="qtxt">Bli med</h2><p>Skriv navnet ditt${code?'':' og koden fra TV-en'}, så dukker du opp på storskjermen.</p><form data-form="join"><input id="jn" maxlength="20" placeholder="Navnet ditt" autocomplete="nickname" value="${esc(me.name)}">${code?'':'<input id="jc" maxlength="6" placeholder="Kode, f.eks. KJ4P" autocapitalize="characters" style="margin-top:10px">'}<div class="row" style="margin-top:12px"><button class="btn">Bli med</button></div></form></div>`;return}
+  if(!st||netState!=='ok'){const msg=netState==='nohost'?`Fant ikke spillet med kode <b>${esc(code)}</b>. Er storskjermen åpen? Prøver igjen …`:netState==='lost'?'Mistet kontakten med storskjermen. Kobler til på nytt …':netState==='nolib'?'Fikk ikke lastet spillmotoren. Sjekk nettet og last siden på nytt.':'Kobler til storskjermen …';const k='wait'+netState;if(lastPKey!==k){lastPKey=k;app.innerHTML=`<div class="card pop" style="max-width:520px;margin:0 auto"><h2 class="qtxt">Hei, ${esc(me.name)}!</h2><p>${msg}</p><button class="btn ghost" style="color:var(--ink)" data-act="rename">Bytt navn eller kode</button></div>`}return}
+  const R=st.R,ph=st.ph,rej=(st.rej||[]).includes(me.pid),sent=me.ans&&me.ans.k===st.k&&!rej,myV=me.vote&&me.vote.k===st.k?me.vote.o:'',mine=(st.ps||[]).find(p=>p.id===me.pid);
+  setRnd(ph,R,st.N);
+  const key=JSON.stringify([ph,st.k,sent,rej,myV,ph==='lobby'?(st.ps||[]).length:0,ph==='reveal'||ph==='end'?[st.g,mine&&mine.s]:0]);
+  if(key===lastPKey)return;lastPKey=key;
+  if(ph==='lobby'){app.innerHTML=`<div class="card pop" style="max-width:560px;margin:0 auto"><h2 class="qtxt">Du er med, ${esc(me.name)}!</h2><p>${(st.ps||[]).length} spillere i lobbyen. Vent til verten starter.</p><button class="btn ghost" style="color:var(--ink)" data-act="rename">Bytt navn</button></div>`;return}
+  if(ph==='answer'){
+    app.innerHTML=`<div class="card pop">${st.c?`<span class="cat">${esc(st.c)}</span>`:''}<h2 class="qtxt" style="font-size:clamp(26px,6vw,44px)">${qHtml(st.q)}</h2></div>
+    ${rej?`<div class="warn">Det er det riktige svaret! Skriv en bløff i stedet, du kan velge det riktige senere.</div>`:''}
+    ${sent?`<p class="ok" style="margin-top:18px">✓ Bløffen er sendt: «${esc(me.ans.t)}»</p><p><button class="btn ghost" data-act="edit">Endre</button></p>`:
+    `<form data-form="ans" style="margin-top:18px"><input id="ai" maxlength="80" placeholder="Din bløff …" autocomplete="off" value=""><div class="row" style="margin-top:12px"><button class="btn">Send bløff</button></div></form>`}`;
+    const i=$('#ai');if(i)i.focus();return;
+  }
+  if(ph==='vote'){
+    const own=st.own&&st.own[me.pid];
+    app.innerHTML=`<p class="small" style="margin-top:0">${esc(st.q).replace(/_{3,}/g,'___')}</p><h2 style="font-size:30px">Hva er riktig?</h2>
+    <div class="opts">${st.o.filter(o=>o.id!==own).map(o=>`<button class="opt ${myV===o.id?'sel':''}" data-act="vote" data-id="${esc(o.id)}">${esc(o.t)}</button>`).join('')}</div>
+    ${myV?'<p class="ok" style="margin-top:16px">✓ Stemt. Du kan bytte til tiden går ut.</p>':''}`;return;
+  }
+  if(ph==='reveal'){
+    const tr=st.o.find(o=>o.id===st.tr),g=(st.g||{})[me.pid]||0,v=(st.v||{})[me.pid],fooled=Object.values(st.v||{}).filter(x=>x===(st.own||{})[me.pid]).length;
+    app.innerHTML=`<div class="card pop"><p style="margin:0;color:#5b6b6b">Riktig svar</p><h2 class="qtxt">${esc(tr?tr.t:'')}</h2></div>
+    <div class="panel" style="margin-top:18px"><h2 style="font-size:44px;color:var(--gold2)">+${g}</h2>
+    <p style="margin:0">${v===st.tr?'Du valgte riktig. ':v?'Du gikk på en bløff. ':'Du stemte ikke. '}${fooled?`${fooled} gikk på bløffen din.`:''}</p>
+    <p class="small">Totalt: ${mine?mine.s:0} poeng</p></div>`;return;
+  }
+  if(ph==='end'){
+    const s=(st.ps||[]).slice().sort((a,b)=>b.s-a.s),place=s.findIndex(p=>p.id===me.pid)+1;
+    app.innerHTML=`<div class="card pop" style="text-align:center"><p style="margin:0;color:#5b6b6b">Du endte på</p><h2 class="big">${place||'–'}. plass</h2><p>${mine?mine.s:0} poeng</p></div><div class="panel" style="margin-top:18px">${board(st.ps||[])}</div>`;
+  }
+}
+
+/* ---------- lokal modus: send mobilen rundt ---------- */
+function localPick(pid){
+  const r=H.round,p=H.players[pid];if(!r||!p)return;
+  if(H.ph==='answer'){
+    ovEl.innerHTML=`<div class="ov"><div class="card pop"><p style="margin:0;color:#5b6b6b">${esc(p.n)}, ingen andre ser nå</p><h2 style="font-size:30px;margin:8px 0 14px">${qHtml(r.q)}</h2>
+    <div id="lerr"></div><form data-form="lans" data-id="${esc(pid)}"><input id="lai" maxlength="80" placeholder="Din bløff …" autocomplete="off"><div class="row" style="margin-top:12px"><button class="btn">Lagre</button><button type="button" class="btn ghost" style="color:var(--ink)" data-act="close">Avbryt</button></div></form></div></div>`;
+    $('#lai').focus();
+  }else if(H.ph==='vote'){
+    ovEl.innerHTML=`<div class="ov"><div class="card pop"><p style="margin:0;color:#5b6b6b">${esc(p.n)} stemmer</p><h2 style="font-size:28px;margin:8px 0">Hva er riktig?</h2>
+    <div class="opts" style="margin-top:10px">${r.opts.filter(o=>!o.authors.includes(pid)).map(o=>`<button class="opt" data-act="lvote" data-p="${esc(pid)}" data-id="${esc(o.id)}">${esc(o.t)}</button>`).join('')}</div>
+    <div class="row" style="margin-top:12px"><button class="btn ghost" style="color:var(--ink)" data-act="close">Avbryt</button></div></div></div>`;
+  }
+}
+
+/* ---------- valg av rolle ---------- */
+function renderStart(){
+  setRnd();
+  app.innerHTML=`<div class="grid2" style="margin-top:0;align-items:center"><div class="card pop"><span class="cat">Julebord-utgaven</span><h2 class="big" style="color:var(--teal2)">BB Bløff</h2><p style="margin:6px 0 0">Skriv en bløff, lur kompisene, finn det riktige svaret.</p><p class="script" style="font-size:34px;color:var(--goldd);margin:6px 0 0">BB-Podden</p></div>
+  <img class="hero-logo pop" alt="BB-Podden podcast" src="../assets/bbpodden-logo.png"></div>
+  <div class="modes">
+  <button class="mode" data-act="mode" data-v="host"><b>Storskjerm</b>Start et spill på TV-en eller PC-en. Gutta blir med fra mobilen med QR-kode.</button>
+  <button class="mode" data-act="mode" data-v="player"><b>Bli med</b>Har du en kode fra storskjermen? Bli med fra denne mobilen.</button>
+  <button class="mode" data-act="mode" data-v="local"><b>Send mobilen rundt</b>Alt på én skjerm. Hver spiller trykker på navnet sitt og svarer i hemmelighet.</button></div>`;
+}
+const joinUrl=()=>location.origin+location.pathname+'?join='+code;
+function joinPanel(){
+  let qr='';
+  try{if(window.qrcode&&location.protocol.startsWith('http')){const q=qrcode(0,'M');q.addData(joinUrl());q.make();qr=q.createSvgTag(6,2)}}catch(e){}
+  return`<div class="panel join">${qr?`<div class="qr">${qr}</div>`:''}<div><p class="small" style="margin:0">Scan for å bli med, eller skriv koden</p><div class="code">${esc(code||'…')}</div>
+  <p class="small" style="margin:4px 0 0">${netOK?'✓ Klar for spillere':'Kobler til …'}${location.protocol.startsWith('http')?'':' · Siden må ligge på nett for at mobilene skal finne den.'}</p>
+  <button class="chip" data-act="newcode" style="margin-top:8px">Ny kode</button></div></div>`;
+}
+function mkCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];return c}
+function syncOnline(){const on=new Set();for(const[c,p]of conns)if(c.open&&p)on.add(p);if(on.size!==H.online.size||[...on].some(x=>!H.online.has(x))){H.online=on;dirty=true}}
+let idTries=0;
+function hostNet(){
+  if(!window.Peer){toast('Fikk ikke lastet spillmotoren. Bruk «Send mobilen rundt».');return}
+  code=ls.get('code','')||mkCode();ls.set('code',code);
+  const p=peer=new Peer(PREFIX+code,{debug:0});
+  p.on('open',()=>{if(p!==peer)return;idTries=0;netOK=true;lastHostKey='';renderHost()});
+  p.on('connection',c=>{
+    conns.set(c,null);
+    c.on('open',()=>{try{c.send(pub())}catch(e){}});
+    c.on('data',d=>{if(!d||typeof d!=='object'||typeof d.pid!=='string')return;conns.set(c,d.pid);input(d.pid,typeof d.name==='string'?d.name.trim():null,d.ans,d.vote);syncOnline()});
+    const gone=()=>{conns.delete(c);syncOnline()};c.on('close',gone);c.on('error',gone);
+  });
+  p.on('disconnected',()=>{if(p===peer&&!p.destroyed)setTimeout(()=>{try{p.reconnect()}catch(e){}},1500)});
+  p.on('error',e=>{if(p!==peer)return;
+    if(e.type==='unavailable-id'){p.destroy();idTries++;if(idTries>3){ls.set('code','');idTries=0}setTimeout(hostNet,2500)}
+    else if(['network','server-error','socket-error','socket-closed'].includes(e.type)){netOK=false;lastHostKey='';renderHost()}});
+}
+function playerNet(){
+  if(!window.Peer){netState='nolib';renderPlayer();return}
+  if(peer)return;
+  peer=new Peer({debug:0});
+  peer.on('open',connect);
+  peer.on('disconnected',()=>{setTimeout(()=>{try{peer.reconnect()}catch(e){}},1500)});
+  peer.on('error',e=>{if(e.type==='peer-unavailable'){netState='nohost';conn=null;renderPlayer();setTimeout(connect,3000)}else if(['network','server-error','socket-error','socket-closed'].includes(e.type)){netState='lost';renderPlayer()}});
+}
+function connect(){
+  if(!code||!me.name)return;
+  if(!peer){playerNet();return}
+  if(peer.destroyed||peer.disconnected||!peer.id)return;
+  if(conn&&conn.open&&conn.peer===PREFIX+code)return;
+  if(conn)try{conn.close()}catch(e){}
+  const c=conn=peer.connect(PREFIX+code,{reliable:true,serialization:'json'});
+  c.on('open',()=>{if(c!==conn)return;netState='ok';lastData=Date.now();sendPresence()});
+  c.on('data',d=>{if(c!==conn||!d||typeof d!=='object')return;st=d;stAt=lastData=Date.now();netState='ok';renderPlayer();updTimer()});
+  c.on('close',()=>{if(c!==conn)return;conn=null;netState='lost';lastPKey='';renderPlayer();setTimeout(connect,2000)});
+}
+setInterval(()=>{if(mode!=='player')return;if(conn&&conn.open){sendPresence();if(Date.now()-lastData>9000){netState='lost';renderPlayer();try{conn.close()}catch(e){}conn=null;connect()}}else if(peer&&peer.id&&!conn)connect()},4000);
+function setMode(m){
+  mode=m;
+  if(m==='player'){renderPlayer();connect()}
+  else{H.ph='lobby';lastHostKey='';if(m==='host')hostNet();renderHost()}
+}
+
+/* ---------- hendelser ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='mode')setMode(b.dataset.v);
+  else if(a==='start')startGame();
+  else if(a==='adv')advance();
+  else if(a==='lobby'){H.ph='lobby';H.round=null;lastHostKey='';changed()}
+  else if(a==='kick'){delete H.players[b.dataset.id];lastHostKey='';changed()}
+  else if(a==='cat'){const v=b.dataset.v;S.cats=S.cats.includes(v)?S.cats.filter(x=>x!==v):S.cats.concat(v);saveS();lastHostKey='';renderHost()}
+  else if(a==='catall'){S.cats=CATS.map(c=>c.id).filter(id=>id!=='egne'||parseCustom().length);saveS();lastHostKey='';renderHost()}
+  else if(a==='lp')localPick(b.dataset.id);
+  else if(a==='close')ovEl.innerHTML='';
+  else if(a==='lvote'){input(b.dataset.p,null,null,{k:H.round.k,o:b.dataset.id});ovEl.innerHTML=''}
+  else if(a==='vote'){me.vote={k:st.k,o:b.dataset.id};sendPresence();renderPlayer()}
+  else if(a==='edit'){const t=me.ans.t;me.ans=null;lastPKey='';renderPlayer();const i=$('#ai');if(i)i.value=t}
+  else if(a==='rename'){me.name='';code='';st=null;if(conn)try{conn.close()}catch(e){};conn=null;lastPKey='';renderPlayer()}
+  else if(a==='newcode'){ls.set('code','');if(peer)peer.destroy();peer=null;netOK=false;hostNet();lastHostKey='';renderHost()}
+});
+document.addEventListener('submit',e=>{
+  const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();const k=f.dataset.form;
+  if(k==='join'){const v=$('#jn').value.trim().slice(0,20);const c=$('#jc')?$('#jc').value.trim().toUpperCase():code;if(!v||!c)return;me.name=v;ls.set('name',v);const changedCode=c!==code;code=c;lastPKey='';renderPlayer();if(changedCode||!conn)connect();else sendPresence()}
+  else if(k==='ans'){const v=$('#ai').value.trim().slice(0,80);if(!v)return;me.ans={k:st.k,t:v};
+    const rj=st.rej||[];if(rj.includes(me.pid))st.rej=rj.filter(x=>x!==me.pid);sendPresence();lastPKey='';renderPlayer()}
+  else if(k==='add'){const v=$('#addn').value.trim().slice(0,20);if(!v)return;const id=rid();H.players[id]={n:v,s:0};lastHostKey='';changed();const i=$('#addn');if(i)i.focus()}
+  else if(k==='lans'){const pid=f.dataset.id,v=$('#lai').value.trim();if(!v)return;
+    if(isTruth(v)){$('#lerr').innerHTML='<div class="warn">Det er det riktige svaret! Skriv en bløff i stedet.</div>';$('#lai').value='';return}
+    input(pid,null,{k:H.round.k,t:v},null);ovEl.innerHTML=''}
+});
+document.addEventListener('input',e=>{
+  const k=e.target.dataset&&e.target.dataset.set;if(!k)return;
+  S[k]=k==='custom'?e.target.value:Math.max(0,parseInt(e.target.value,10)||0);saveS();
+  if(k==='custom'){const c=document.querySelector('[data-v="egne"]');if(c)c.textContent=`Egne spørsmål (${parseCustom().length})`}
+});
+
+/* ---------- fullskjerm ---------- */
+const de=document.documentElement,fsBtn=$('#fs');
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const fsOK=!!(de.requestFullscreen||de.webkitRequestFullscreen);
+function toggleFs(){try{if(fsEl()){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{const r=(de.requestFullscreen||de.webkitRequestFullscreen).call(de);if(r&&r.catch)r.catch(()=>toast('Nettleseren tillot ikke fullskjerm.'))}}catch(e){toast('Nettleseren tillot ikke fullskjerm.')}}
+function fsUi(){const on=!!fsEl();$('#fst').textContent=on?'Avslutt fullskjerm':'Fullskjerm';fsBtn.setAttribute('aria-label',on?'Avslutt fullskjerm':'Fullskjerm');$('#fsi').setAttribute('d',on?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5')}
+if(fsOK){fsBtn.hidden=false;fsBtn.addEventListener('click',toggleFs);document.addEventListener('fullscreenchange',fsUi);document.addEventListener('webkitfullscreenchange',fsUi);
+  document.addEventListener('keydown',e=>{if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest('input,textarea'))toggleFs()})}
+
+/* ---------- oppstart ---------- */
+const jp=(params.get('join')||'').trim().toUpperCase().slice(0,6);
+if(jp){code=jp;setMode('player')}else renderStart();
+}
+</script>
+</body></html>

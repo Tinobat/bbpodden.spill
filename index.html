@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BB-Spill</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Great+Vibes&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/jul.css">
+<style>
+.gift{position:relative;height:clamp(440px,44vw,470px);overflow:hidden}
+.gift .ribbon-h{--rh:34%}
+.bow{position:absolute;z-index:3;left:50%;top:34%;width:clamp(180px,22vw,250px);transform:translate(-50%,-62%);filter:drop-shadow(0 6px 4px rgba(0,0,0,.3))}
+.gift .wrap{position:absolute;inset:0;z-index:2}
+.gift .tag{position:absolute;left:50%;top:calc(34% + 58px);width:clamp(220px,26vw,300px);padding:44px 18px 18px;text-align:center;transform:translateX(-50%) rotate(-5deg);transform-origin:50% 0}
+.tag .k{font:700 18px/1 Oswald,sans-serif;letter-spacing:2px;color:var(--teal)}
+.tag .big{font:700 clamp(46px,6vw,64px)/.95 Oswald,sans-serif;color:var(--teal2);margin:6px 0}
+.tag .script{font-size:30px;color:var(--goldd);line-height:1}
+.string{position:absolute;z-index:2;left:50%;top:34%;width:4px;height:76px;background:var(--goldd);transform:translateX(-50%)}
+main{max-width:1180px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,16px) 60px}
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px;margin-bottom:16px}
+.head h2{font-size:clamp(30px,4vw,44px)}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:18px}
+.game{position:relative;display:flex;flex-direction:column;gap:10px;min-height:220px;padding:48px 22px 22px;color:var(--ink);text-decoration:none;background:var(--paper);clip-path:polygon(12% 0,88% 0,100% 10%,100% 100%,0 100%,0 10%);border-radius:10px;transition:transform .15s}
+.game::before{content:"";position:absolute;top:16px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--teal2);box-shadow:inset 0 0 0 3px var(--gold)}
+a.game:hover{transform:translateY(-4px) rotate(-.6deg)}
+.game h3{margin:0;font:700 34px/1 Oswald,sans-serif;color:var(--teal2)}
+.game p{margin:0;color:#35565d}
+.game .go{margin-top:auto;align-self:flex-start}
+.game.soon{background:rgba(222,232,230,.9)}
+.game.soon h3{color:#2f5960}
+.pill{display:inline-block;align-self:flex-start;padding:3px 12px;border-radius:999px;background:var(--teal2);color:var(--gold2);font:600 13px Inter,sans-serif}
+.soon .pill{background:rgba(6,78,92,.18);color:var(--ink)}
+.wrap{filter:drop-shadow(0 8px 0 rgba(0,0,0,.18))}
+</style></head><body>
+<header class="top"><a class="brand" href="./"><img class="logo" src="assets/bb-merke.webp" alt="BB – Idrett og kultur"><h1>BB-Spill</h1></a><span class="sp"></span><img src="assets/bbpodden-logo.png" alt="BB-Podden podcast" style="height:40px;width:auto;opacity:.9"></header>
+
+<section class="gift" aria-label="BB-Spill">
+  <div class="ribbon-v"></div><div class="ribbon-h"></div><div class="string"></div>
+  <svg class="bow" viewBox="0 0 240 130" aria-hidden="true"><defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBDD8A"/><stop offset=".45" stop-color="#F0BC4C"/><stop offset="1" stop-color="#B9842A"/></linearGradient></defs>
+    <path d="M118 70 C70 14 8 20 10 66 C12 112 74 106 118 74Z" fill="url(#gg)" stroke="#9C6E22" stroke-width="4"/>
+    <path d="M122 70 C170 14 232 20 230 66 C228 112 166 106 122 74Z" fill="url(#gg)" stroke="#9C6E22" stroke-width="4"/>
+    <ellipse cx="62" cy="68" rx="34" ry="20" fill="#B9842A" opacity=".75"/><ellipse cx="178" cy="68" rx="34" ry="20" fill="#B9842A" opacity=".75"/>
+    <ellipse cx="54" cy="50" rx="22" ry="8" fill="#FFF2C6" opacity=".55"/><ellipse cx="186" cy="50" rx="22" ry="8" fill="#FFF2C6" opacity=".55"/>
+    <rect x="100" y="48" width="40" height="44" rx="10" fill="url(#gg)" stroke="#9C6E22" stroke-width="4"/>
+  </svg>
+  <div class="wrap"><div class="tag"><div class="k">JULEBORD</div><div class="big">BB-SPILL</div><div class="script">BB-Podden</div></div></div>
+</section>
+
+<main>
+  <div class="head"><h2>Velg et spill</h2><p class="small" style="margin:0">Åpne på storskjermen. Gutta blir med fra mobilen.</p></div>
+  <div class="games">
+    <a class="game" href="bloff/"><span class="pill">Klar til julebordet</span><h3>BB Bløff</h3><p>Skriv en bløff som høres sann ut, lur kompisene og finn det riktige svaret. 3–12 spillere.</p><span class="btn go">Spill →</span></a>
+    <div class="game soon" aria-disabled="true"><span class="pill">Kommer</span><h3>BB Pinpoint</h3><p>Gjett navn på rangerte topplister og jakt plasseringene som gir mest poeng.</p></div>
+    <div class="game soon" aria-disabled="true"><span class="pill">Kommer</span><h3>Flere spill</h3><p>Nye BB-spill legges inn her etter hvert.</p></div>
+  </div>
+</main>
+<script src="assets/jul.js"></script>
+</body></html>
