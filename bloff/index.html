@@ -104,7 +104,7 @@ const catCount=id=>id==='egne'?parseCustom().length:BANK.filter(q=>q.c===id).len
 function startGame(){
   const src=pool();
   if(!src.length){toast('Velg minst én kategori med spørsmål.');return}
-  if(!Object.keys(H.players).length){toast('Ingen spillere ennå.');return}
+  H.preview=!Object.keys(H.players).length;
   for(const p of Object.values(H.players))p.s=0;
   H.queue=shuffle(src);H.R=0;H.total=Math.min(S.rounds,H.queue.length);nextRound();
 }
@@ -112,7 +112,7 @@ function nextRound(){
   if(H.R>=H.total){H.round=null;setPhase('end',0);return}
   const{c,q,a,alt}=H.queue[H.R];H.R++;
   H.round={k:rid(),c:catName(c),q,a,alt:alt||[],ans:{},rej:new Set(),opts:[],votes:{},gain:{}};
-  setPhase('answer',S.ansT);
+  setPhase('answer',H.preview?0:S.ansT);
 }
 function setPhase(ph,secs){H.ph=ph;H.deadline=secs?Date.now()+secs*1000:0;changed()}
 const isTruth=t=>{const n=norm(t);return!!n&&[H.round.a,...H.round.alt].some(x=>norm(x)===n)};
@@ -144,7 +144,7 @@ function score(){
   }
 }
 function advance(){
-  if(H.ph==='answer'){buildOpts();setPhase('vote',S.voteT)}
+  if(H.ph==='answer'){buildOpts();if(H.preview)setPhase('reveal',0);else setPhase('vote',S.voteT)}
   else if(H.ph==='vote'){score();setPhase('reveal',0)}
   else if(H.ph==='reveal')nextRound();
 }
@@ -162,8 +162,8 @@ function changed(){renderHost();emitState()}
 setInterval(()=>{
   if(mode!=='host'&&mode!=='local')return;
   const now=Date.now(),a=act(),r=H.round;
-  if(H.ph==='answer'&&(now>=H.deadline||(a.length&&a.every(p=>r.ans[p]))))advance();
-  else if(H.ph==='vote'&&(now>=H.deadline||(a.length&&a.every(p=>r.votes[p]))))advance();
+  if(H.ph==='answer'&&((H.deadline&&now>=H.deadline)||(a.length&&a.every(p=>r.ans[p]))))advance();
+  else if(H.ph==='vote'&&((H.deadline&&now>=H.deadline)||(a.length&&a.every(p=>r.votes[p]))))advance();
   if(dirty){dirty=false;changed()}
   updTimer();
   if(now-lastEmit>1500)emitState();
@@ -212,23 +212,32 @@ function board(ps,gain){
 function renderHost(){
   const s=pub(),r=H.round,local=mode==='local';
   setRnd(s.ph,s.R,s.N);
-  const key=JSON.stringify([s.ph,s.R,s.ps,s.rej,mode]);
+  const key=JSON.stringify([s.ph,s.R,s.ps,s.rej,mode,H.preview]);
   if(key===lastHostKey&&s.ph!=='lobby')return;lastHostKey=key;
   if(s.ph==='lobby'){if(document.activeElement&&app.contains(document.activeElement)&&document.activeElement.matches('input,textarea'))return renderChipsOnly(s);return app.innerHTML=hostLobby(s)}
   const chips=`<div class="chips" id="chips">${s.ps.map(p=>`<${local&&!p.d?'button':'span'} class="chip ${p.d?'done':''} ${p.on?'':'off'}" ${local&&!p.d?`data-act="lp" data-id="${esc(p.id)}"`:''}>${p.d?'✓ ':''}${esc(p.n)}</${local&&!p.d?'button':'span'}>`).join('')}</div>`;
   if(s.ph==='answer'){
+    if(H.preview){app.innerHTML=`<div class="card pop"><p class="small" style="color:#5b6b6b">Gjennomgang uten spillere</p>${r.c?`<span class="cat">${esc(r.c)}</span>`:''}<h2 class="qtxt">${qHtml(r.q)}</h2></div>
+    <div class="row" style="margin-top:18px;justify-content:space-between"><p class="lead" style="margin:0">Tenk på hva som kunne vært en god bløff, og vis svaret når dere er klare.</p><div class="row"><button class="btn ghost" data-act="skip">Hopp over</button><button class="btn" data-act="adv">Vis svar →</button></div></div>`;return}
     app.innerHTML=`<div class="card pop"><p class="small" style="color:#5b6b6b">Skriv en bløff som høres riktig ut</p>${r.c?`<span class="cat">${esc(r.c)}</span>`:''}<h2 class="qtxt">${qHtml(r.q)}</h2></div>
     <div class="row" style="margin-top:18px;justify-content:space-between"><p class="lead" style="margin:0">${local?'Trykk på navnet ditt og skriv bløffen i hemmelighet.':'Svar på mobilen. Treffer du det riktige svaret, må du skrive noe annet.'}</p><button class="btn ghost" data-act="adv">Til stemming →</button></div>${chips}`;
   }else if(s.ph==='vote'){
     app.innerHTML=`<div class="card"><h2 class="qtxt" style="font-size:clamp(24px,3vw,38px)">${qHtml(r.q)}</h2></div>
     <div class="opts">${r.opts.map(o=>`<div class="opt pop">${esc(o.t)}</div>`).join('')}</div>
     <div class="row" style="margin-top:18px;justify-content:space-between"><p class="lead" style="margin:0">${local?'Trykk på navnet ditt og velg svaret du tror er riktig.':'Velg det riktige svaret på mobilen.'}</p><button class="btn ghost" data-act="adv">Avslør nå →</button></div>${chips}`;
+  }else if(s.ph==='reveal'&&H.preview){
+    app.innerHTML=`<div class="card">${r.c?`<span class="cat">${esc(r.c)}</span>`:''}<h2 class="qtxt" style="font-size:clamp(24px,3vw,38px)">${qHtml(r.q)}</h2></div>
+    <div class="grid2"><div class="opt pop truth" style="cursor:default"><span class="tag">RIKTIG SVAR</span><br><span style="font-size:clamp(30px,4vw,48px)">${esc(r.a)}</span></div>
+    <div class="panel"><h2>Spørsmål ${H.R} av ${H.total}</h2><p class="lead" style="margin-top:0">Gjennomgang uten spillere. Ingen poeng telles.</p><div class="row"><button class="btn" data-act="adv">${H.R>=H.total?'Avslutt →':'Neste spørsmål →'}</button><button class="btn ghost" data-act="lobby">Til lobbyen</button></div></div></div>`;
   }else if(s.ph==='reveal'){
     const rows=r.opts.slice().sort((a,b)=>(a.truth?1:0)-(b.truth?1:0));
     app.innerHTML=`<div class="card"><h2 class="qtxt" style="font-size:clamp(24px,3vw,38px)">${qHtml(r.q)}</h2></div>
     <div class="grid2"><div class="opts" style="margin:0;align-content:start">${rows.map(o=>{const pick=Object.keys(r.votes).filter(p=>r.votes[p]===o.id).map(nm);
       return`<div class="opt pop ${o.truth?'truth':'lie'}"><span class="tag">${o.truth?'RIKTIG SVAR':'Bløff fra '+esc(o.authors.map(nm).join(' og '))}</span><br>${esc(o.t)}<small>${pick.length?'Valgt av '+esc(pick.join(', ')):'Ingen valgte denne'}</small></div>`}).join('')}</div>
     <div class="panel"><h2>Poeng</h2>${board(s.ps,r.gain)}<div class="row" style="margin-top:16px"><button class="btn" data-act="adv">${H.R>=H.total?'Se vinneren →':'Neste spørsmål →'}</button></div></div></div>`;
+  }else if(s.ph==='end'&&H.preview){
+    app.innerHTML=`<div class="card pop" style="text-align:center"><p style="margin:0;color:#5b6b6b">Gjennomgang ferdig</p><h2 class="big">${H.total} spørsmål</h2></div>
+    <div class="row" style="margin-top:18px;justify-content:center"><button class="btn" data-act="start">Ta en runde til</button><button class="btn ghost" data-act="lobby">Tilbake til lobbyen</button></div>`;
   }else if(s.ph==='end'){
     const top=s.ps.slice().sort((a,b)=>b.s-a.s)[0];
     app.innerHTML=`<div class="card pop" style="text-align:center"><p style="margin:0;color:#5b6b6b">Kveldens største bløffmaker</p><h2 class="big">${esc(top?top.n:'')}</h2><p style="font:700 28px Oswald,sans-serif;margin:6px 0 0">${top?top.s:0} poeng</p></div>
@@ -254,7 +263,7 @@ function hostLobby(s){
       <div class="catchips">${CATS.map(c=>`<button class="chip ${S.cats.includes(c.id)?'done':''}" data-act="cat" data-v="${c.id}" aria-pressed="${S.cats.includes(c.id)}">${esc(c.navn)} (${catCount(c.id)})</button>`).join('')}</div>
       <div class="row"><button class="chip" data-act="catall">Velg alle</button></div>
       ${S.cats.includes('egne')?`<textarea rows="6" data-set="custom" style="margin-top:10px" placeholder="Ett spørsmål per linje:&#10;Simon har aldri ___ | spist sushi | sushi">${esc(S.custom)}</textarea><p class="small">Format: Spørsmål | Riktig svar | andre godkjente svar. Bruk ___ der svaret skal stå.</p>`:''}
-      <div class="row" style="margin-top:16px"><button class="btn" data-act="start">Start spillet</button></div></div></div>`;
+      <div class="row" style="margin-top:16px"><button class="btn" data-act="start">${s.ps.length?'Start spillet':'Gå gjennom spørsmålene'}</button></div></div></div>`;
 }
 
 /* ---------- SPILLER ---------- */
@@ -378,6 +387,7 @@ document.addEventListener('click',e=>{
   if(a==='mode')setMode(b.dataset.v);
   else if(a==='start')startGame();
   else if(a==='adv')advance();
+  else if(a==='skip')nextRound();
   else if(a==='lobby'){H.ph='lobby';H.round=null;lastHostKey='';changed()}
   else if(a==='kick'){delete H.players[b.dataset.id];lastHostKey='';changed()}
   else if(a==='cat'){const v=b.dataset.v;S.cats=S.cats.includes(v)?S.cats.filter(x=>x!==v):S.cats.concat(v);saveS();lastHostKey='';renderHost()}
