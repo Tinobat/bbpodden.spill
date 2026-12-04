@@ -185,6 +185,18 @@ header.top{background:rgba(4,44,56,.82);backdrop-filter:blur(6px);border-radius:
 button.primary{background:linear-gradient(180deg,#F6C95C,#E9AE3A);color:#0A3F4A;border-color:#B9842A;box-shadow:0 3px 0 #B9842A}
 .turn{background:#043743}
 .wrap:has(.setup){max-width:1540px}
+.wrap:has(.withcaps){max-width:1720px}
+.game.withcaps{grid-template-columns:minmax(280px,340px) minmax(0,1fr) minmax(250px,310px)}
+@media (max-width:1200px){.game.withcaps{grid-template-columns:minmax(280px,340px) minmax(0,1fr)}.game.withcaps .caps{grid-column:1/-1}}
+@media (max-width:900px){.game.withcaps{grid-template-columns:minmax(0,1fr)}}
+.caps{position:sticky;top:12px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
+.caps h2{font-size:21px;margin-bottom:4px}
+.caplist{list-style:none;margin:0;padding:0 4px 0 0;overflow:auto;flex:1;font-size:14px}
+.caplist li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--line)}
+.caplist .cl{color:var(--muted)}.caplist .cc{font-weight:700;text-align:right}
+.caplist li.got{opacity:.45}.caplist li.got .cc{text-decoration:line-through}
+@media (max-width:1200px){.caps{position:static;max-height:420px}}
+
 @media (prefers-reduced-motion:reduce){.jul-bg .sn{display:none}}
 </style>
 
@@ -4856,7 +4868,7 @@ function startGame(){
   const N=Math.max(1,Math.min(S.setup.length||all.length,all.length));
   const names=S.setup.players.map(p=>p.trim()).filter(Boolean).slice(0,5);
   if(!names.length){toast('Legg til spillere');return}
-  S.game={cat:c.name,reverse:!!c.reverse,N,items:all.slice(0,N),zs:zoneStart(N),
+  S.game={catId:c.id,cat:c.name,reverse:!!c.reverse,N,items:all.slice(0,N),zs:zoneStart(N),
     players:names.map((n,i)=>({name:n,ci:i,points:0,strikes:0,out:false,back:false})),
     turn:0,round:1,rev:{},log:[],over:false,last:null,
     strikesMax:S.setup.strikesMax,reset:S.setup.comebackReset,roundLimit:S.setup.roundLimit};
@@ -5016,7 +5028,7 @@ function gameView(){
     if(S.fb.confirmMiss){fb+=`<div class="opts"><button class="danger" data-miss="1">${cb?'Registrer bom':'Gi strike'}</button><button data-cancel="1">Feil skrevet, prøv igjen</button></div>`}
     fb+='</div>';
   }
-  return `<div class="game">
+  return `<div class="game ${CAPCATS.includes(g.catId)&&g.round>8?'withcaps':''}">
   <aside class="side">
     <div class="turn ${cb?'comeback':''}">
       <span class="mode">${cb?(g.lastChance?`Siste sjanse – forsøk ${3-(g.lastChance[p.ci]||0)} av 2`:'Comeback-forsøk'):'Sin tur'}</span>
@@ -5032,7 +5044,15 @@ function gameView(){
   <section class="panel">
     <div class="board-h"><h2>Lista</h2><div class="legend"><span><i style="background:var(--zone);border:1px solid var(--zone-line)"></i>Comeback-sone</span><span><i style="background:var(--muted)"></i>Brent</span><span>Trykk på en rute for å gi den manuelt</span></div></div>
     <div class="board">${g.items.map((it,i)=>tile(i+1,it)).join('')}</div>
-  </section></div>`;
+  </section>${CAPCATS.includes(g.catId)&&g.round>8?capPanel(g):''}</div>`;
+}
+const WORLDCAPS=[["Afghanistan", "Kabul"], ["Albania", "Tirana"], ["Algerie", "Alger"], ["Andorra", "Andorra la Vella"], ["Angola", "Luanda"], ["Antigua og Barbuda", "Saint John's"], ["Argentina", "Buenos Aires"], ["Armenia", "Jerevan"], ["Aserbajdsjan", "Baku"], ["Australia", "Canberra"], ["Bahamas", "Nassau"], ["Bahrain", "Manama"], ["Bangladesh", "Dhaka"], ["Barbados", "Bridgetown"], ["Belgia", "Brussel"], ["Belize", "Belmopan"], ["Benin", "Porto-Novo"], ["Bhutan", "Thimphu"], ["Bolivia", "Sucre / La Paz"], ["Bosnia-Hercegovina", "Sarajevo"], ["Botswana", "Gaborone"], ["Brasil", "Brasília"], ["Brunei", "Bandar Seri Begawan"], ["Bulgaria", "Sofia"], ["Burkina Faso", "Ouagadougou"], ["Burundi", "Gitega"], ["Canada", "Ottawa"], ["Chile", "Santiago"], ["Colombia", "Bogotá"], ["Costa Rica", "San José"], ["Cuba", "Havanna"], ["Danmark", "København"], ["De forente arabiske emirater", "Abu Dhabi"], ["Den dominikanske republikk", "Santo Domingo"], ["Den sentralafrikanske republikk", "Bangui"], ["Djibouti", "Djibouti"], ["Dominica", "Roseau"], ["DR Kongo", "Kinshasa"], ["Ecuador", "Quito"], ["Egypt", "Kairo"], ["Ekvatorial-Guinea", "Ciudad de la Paz"], ["El Salvador", "San Salvador"], ["Elfenbenskysten", "Yamoussoukro"], ["Eritrea", "Asmara"], ["Estland", "Tallinn"], ["Eswatini", "Mbabane / Lobamba"], ["Etiopia", "Addis Abeba"], ["Fiji", "Suva"], ["Filippinene", "Manila"], ["Finland", "Helsinki"], ["Frankrike", "Paris"], ["Gabon", "Libreville"], ["Gambia", "Banjul"], ["Georgia", "Tbilisi"], ["Ghana", "Accra"], ["Grenada", "Saint George's"], ["Hellas", "Athen"], ["Guatemala", "Guatemala by"], ["Guinea", "Conakry"], ["Guinea-Bissau", "Bissau"], ["Guyana", "Georgetown"], ["Haiti", "Port-au-Prince"], ["Honduras", "Tegucigalpa"], ["Hongkong (Kina)", "Hongkong"], ["Hviterussland", "Minsk"], ["India", "New Delhi"], ["Indonesia", "Jakarta"], ["Irak", "Bagdad"], ["Iran", "Teheran"], ["Irland", "Dublin"], ["Island", "Reykjavík"], ["Israel", "Jerusalem"], ["Italia", "Roma"], ["Jamaica", "Kingston"], ["Japan", "Tokyo"], ["Jemen", "Sana"], ["Jordan", "Amman"], ["Kambodsja", "Phnom Penh"], ["Kamerun", "Yaoundé"], ["Kapp Verde", "Praia"], ["Kasakhstan", "Astana"], ["Kenya", "Nairobi"], ["Kina", "Beijing"], ["Kirgisistan", "Bisjkek"], ["Kiribati", "Tarawa"], ["Komorene", "Moroni"], ["Kongo-Brazzaville", "Brazzaville"], ["Kosovo", "Pristina"], ["Kroatia", "Zagreb"], ["Kuwait", "Kuwait by"], ["Kypros", "Nikosia"], ["Laos", "Vientiane"], ["Latvia", "Riga"], ["Lesotho", "Maseru"], ["Libanon", "Beirut"], ["Liberia", "Monrovia"], ["Libya", "Tripoli"], ["Liechtenstein", "Vaduz"], ["Litauen", "Vilnius"], ["Luxembourg", "Luxembourg"], ["Madagaskar", "Antananarivo"], ["Malawi", "Lilongwe"], ["Malaysia", "Kuala Lumpur"], ["Maldivene", "Malé"], ["Mali", "Bamako"], ["Malta", "Valletta"], ["Marokko", "Rabat"], ["Marshalløyene", "Majuro"], ["Mauritania", "Nouakchott"], ["Mauritius", "Port Louis"], ["Mexico", "Mexico by"], ["Mikronesiaføderasjonen", "Palikir"], ["Moldova", "Chișinău"], ["Monaco", "Monaco"], ["Mongolia", "Ulan Bator"], ["Montenegro", "Podgorica"], ["Mosambik", "Maputo"], ["Myanmar", "Naypyidaw"], ["Namibia", "Windhoek"], ["Nauru", "Yaren"], ["Nederland", "Amsterdam"], ["Nepal", "Katmandu"], ["New Zealand", "Wellington"], ["Nicaragua", "Managua"], ["Niger", "Niamey"], ["Nigeria", "Abuja"], ["Nord-Korea", "Pyongyang"], ["Nord-Makedonia", "Skopje"], ["Norge", "Oslo"], ["Oman", "Muskat"], ["Pakistan", "Islamabad"], ["Palau", "Ngerulmud"], ["Palestina", "Øst-Jerusalem / Ramallah"], ["Panama", "Panama by"], ["Papua Ny-Guinea", "Port Moresby"], ["Paraguay", "Asunción"], ["Peru", "Lima"], ["Polen", "Warszawa"], ["Portugal", "Lisboa"], ["Qatar", "Doha"], ["Romania", "București"], ["Russland", "Moskva"], ["Rwanda", "Kigali"], ["Saint Kitts og Nevis", "Basseterre"], ["Saint Lucia", "Castries"], ["Saint Vincent og Grenadinene", "Kingstown"], ["Salomonøyene", "Honiara"], ["Samoa", "Apia"], ["San Marino", "San Marino"], ["São Tomé og Príncipe", "São Tomé"], ["Saudi-Arabia", "Riyadh"], ["Senegal", "Dakar"], ["Serbia", "Beograd"], ["Seychellene", "Victoria"], ["Sierra Leone", "Freetown"], ["Singapore", "Singapore"], ["Slovakia", "Bratislava"], ["Slovenia", "Ljubljana"], ["Somalia", "Mogadishu"], ["Spania", "Madrid"], ["Sri Lanka", "Sri Jayawardenepura Kotte"], ["Storbritannia", "London"], ["Sudan", "Khartoum"], ["Surinam", "Paramaribo"], ["Sveits", "Bern"], ["Sverige", "Stockholm"], ["Syria", "Damaskus"], ["Sør-Afrika", "Pretoria / Cape Town / Bloemfontein"], ["Sør-Korea", "Seoul"], ["Sør-Sudan", "Juba"], ["Tadsjikistan", "Dusjanbe"], ["Taiwan", "Taipei"], ["Tanzania", "Dodoma"], ["Thailand", "Bangkok"], ["Togo", "Lomé"], ["Tonga", "Nukuʻalofa"], ["Trinidad og Tobago", "Port of Spain"], ["Tsjad", "N'Djamena"], ["Tsjekkia", "Praha"], ["Tunisia", "Tunis"], ["Turkmenistan", "Asjgabat"], ["Tuvalu", "Funafuti"], ["Tyrkia", "Ankara"], ["Tyskland", "Berlin"], ["Uganda", "Kampala"], ["Ukraina", "Kyiv"], ["Ungarn", "Budapest"], ["Uruguay", "Montevideo"], ["USA", "Washington, D.C."], ["Usbekistan", "Tasjkent"], ["Vanuatu", "Port Vila"], ["Vatikanstaten", "Vatikanstaten"], ["Venezuela", "Caracas"], ["Vietnam", "Hanoi"], ["Zambia", "Lusaka"], ["Zimbabwe", "Harare"], ["Østerrike", "Wien"], ["Øst-Timor", "Dili"]];
+const CAPCATS=['capital-pop','capital-area'];
+function capPanel(g){
+  const nn=x=>String(x||'').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9æøå]/g,'');
+  const taken=new Set();for(const[r,rv]of Object.entries(g.rev)){const it=g.items[r-1];if(!it||!rv)continue;[it.name,...(it.alts||it.aliases||[])].forEach(n=>taken.add(nn(n)))}
+  const isTaken=cap=>cap.split('/').some(c=>taken.has(nn(c)));
+  return `<section class="panel caps"><h2>Land og hovedsteder</h2><p class="hint" style="margin:0 0 10px">Alle verdens land. Hovedsteder som er tatt, er strøket ut.</p><ol class="caplist">${WORLDCAPS.map(([l,c])=>`<li class="${isTaken(c)?'got':''}"><span class="cl">${esc(l)}</span><span class="cc">${esc(c)}</span></li>`).join('')}</ol></section>`;
 }
 function tile(r,it){
   const g=S.game,rv=g.rev[r];const zone=r>=g.zs;
