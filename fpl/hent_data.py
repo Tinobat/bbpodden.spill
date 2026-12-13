@@ -105,6 +105,13 @@ def main():
                 except Exception as e:
                     print(f"  fant ikke kaptein for {eid} runde {gw}: {e}")
             runder.append(rad)
+        # Ligatabellen oppdateres live under en runde, mens historikken henger etter.
+        # Juster runden som pågår så totalen blir lik den i appen.
+        if runder and runder[-1]["gw"] == naa and l.get("total") is not None:
+            diff = l["total"] - runder[-1]["total"]
+            if diff:
+                runder[-1]["poeng"] += diff
+                runder[-1]["total"] = l["total"]
         managere.append({
             "id": eid,
             "navn": l["player_name"],
