@@ -101,7 +101,7 @@ def main():
                         "poeng": kapteinspoeng(gw, k["element"]) * k["multiplier"],
                         "x": k["multiplier"],
                     }
-                    time.sleep(0.15)
+                    time.sleep(0.05)
                 except Exception as e:
                     print(f"  fant ikke kaptein for {eid} runde {gw}: {e}")
             runder.append(rad)

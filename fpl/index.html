@@ -91,6 +91,8 @@ tbody tr.sel td{background:rgba(246,201,92,.16)}
 .tip[hidden]{display:none}
 .tip .r{display:flex;justify-content:space-between;gap:14px}
 .empty{padding:40px 20px;text-align:center}
+.mer{display:block;margin:14px auto 0;min-height:42px}.mer[hidden]{display:none}
+tr.gap td{padding:2px;color:var(--mut);text-align:center;cursor:default}
 .foot{text-align:center}
 .foot a{color:var(--gold2)}
 @media(max-width:640px){.filters{position:static}.meta{text-align:left}#grid td.c{min-width:38px}th,td{padding:7px 8px}}
@@ -118,7 +120,8 @@ const KONKURRANSER = [
   {navn: 'Runde 9–18', fra: 9, til: 18, premie: 'Valgfri PL-drakt'},
   {navn: 'Totalt', fra: 1, til: 38, premie: 'Sammenlagtseieren'},
 ];
-const state = {fra:1, til:1, netto:true, valgt:null};
+const VIS = 20; // rader som vises før «Vis alle»
+const state = {fra:1, til:1, netto:true, valgt:null, alleTab:false, alleGrid:false};
 let D;
 
 fetch('data.json?t=' + Date.now()).then(r => { if (!r.ok) throw 0; return r.json(); }).then(init).catch(() => {
@@ -148,14 +151,16 @@ function init(data) {
     <div class="seg" role="group" aria-label="Hurtigvalg">
       <button data-q="alle">Hele sesongen</button><button data-q="5">Siste 5</button><button data-q="1">Siste runde</button>
     </div>
+    <label>Finn manager <input id="sok" list="mgr" placeholder="Skriv et navn" style="width:190px;min-height:40px;padding:6px 10px"></label>
+    <datalist id="mgr">${D.managere.map(m => `<option value="${esc(m.navn)}">${esc(m.lag)}</option>`).join('')}</datalist>
     <span class="sp"></span>
     <label class="chk"><input type="checkbox" id="netto"> Trekk fra minuspoeng for bytter</label>
   </div>
   <section class="panel"><h3>Utmerkelser</h3><p class="sub" id="awSub"></p><div class="awards" id="awards"></div></section>
-  <section class="panel"><h3>Tabell</h3><p class="sub" id="tabSub"></p><div class="scroll"><table id="tabell"></table></div></section>
-  <section class="panel"><h3>Poeng per runde</h3><p class="sub">Sterkere gull = flere poeng. Trykk på en rad for å følge én manager.</p><div class="scroll"><table id="grid"></table></div>
+  <section class="panel"><h3>Tabell</h3><p class="sub" id="tabSub"></p><div class="scroll"><table id="tabell"></table></div><button class="btn ghost mer" id="merTab"></button></section>
+  <section class="panel"><h3>Poeng per runde</h3><p class="sub">Sterkere gull = flere poeng. Trykk på en rad for å følge én manager.</p><div class="scroll"><table id="grid"></table></div><button class="btn ghost mer" id="merGrid"></button>
     <div class="legend"><span>Få poeng<span class="ramp"></span>mange</span><span><i style="box-shadow:inset 0 0 0 2px var(--gold2)"></i>Rundens vinner</span><span><i style="box-shadow:inset 0 0 0 2px rgba(240,163,154,.8)"></i>Rundens dårligste</span><span><b style="color:var(--gold2);font-size:11px">TC BB FH WC</b> = chip brukt</span></div></section>
-  <section class="panel"><h3>Plassering runde for runde</h3><p class="sub">Plassering i ligaen for den valgte perioden. Hold over eller trykk på en linje.</p><svg id="chart" role="img" aria-label="Plassering i ligaen per runde"></svg></section>
+  <section class="panel"><h3>Plassering runde for runde</h3><p class="sub">Plassering i ligaen for den valgte perioden, for topp 12 og manageren du har valgt. Hold over eller trykk på en linje.</p><svg id="chart" role="img" aria-label="Plassering i ligaen per runde"></svg></section>
   <p class="small foot">Data fra Fantasy Premier League, hentet automatisk. <a href="https://fantasy.premierleague.com/leagues/${D.liga.id}/standings/c" target="_blank" rel="noopener">Åpne ligaen på FPL</a></p>`;
 
   tegnKonkurranser();
@@ -163,6 +168,7 @@ function init(data) {
   $('#fra').onchange = e => { state.fra = +e.target.value; if (state.til < state.fra) state.til = state.fra; render(); };
   $('#til').onchange = e => { state.til = +e.target.value; if (state.fra > state.til) state.fra = state.til; render(); };
   $('#netto').onchange = e => { state.netto = e.target.checked; render(); };
+  $('#sok').onchange = e => { const m = D.managere.find(m => m.navn.toLowerCase() === e.target.value.trim().toLowerCase()); if (m) { state.valgt = m.id; render(); document.querySelector(`#tabell tr[data-id="${m.id}"]`)?.scrollIntoView({block:'center', behavior:'smooth'}); } };
   document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
     const last = gws.at(-1), q = b.dataset.q;
     state.til = last; state.fra = q === 'alle' ? gws[0] : Math.max(gws[0], last - (+q) + 1); render();
@@ -217,7 +223,7 @@ function render() {
   const per = state.fra === state.til ? `runde ${state.fra}` : `runde ${state.fra}–${state.til}`;
   $('#awSub').textContent = `Gjelder ${per}.`;
   $('#tabSub').textContent = `Poeng i ${per}${state.netto ? ', etter minuspoeng' : ', uten å trekke fra minuspoeng'}. Pilene viser endring fra runden før.`;
-  tegnPriser(); tegnTabell(); tegnGrid(); tegnGraf();
+  tegnKonkurranser(); tegnPriser(); tegnTabell(); tegnGrid(); tegnGraf();
 }
 
 // Konkurransene bruker alltid netto poeng (som i appen), uansett avkrysningsboksen
@@ -247,7 +253,8 @@ function tegnKonkurranser() {
 function vinner(ms, f, min) {
   const v = ms.map(f); const best = min ? Math.min(...v) : Math.max(...v);
   const w = ms.filter((_, i) => v[i] === best);
-  return {navn: w.map(x => x.m.navn).join(' / '), v: best, n: w.length};
+  const navn = w.length > 2 ? `${w.slice(0, 2).map(x => x.m.navn).join(' / ')} +${w.length - 2}` : w.map(x => x.m.navn).join(' / ');
+  return {navn, v: best, n: w.length};
 }
 function tegnPriser() {
   const {ms, gws} = B; if (!ms.length) return;
@@ -271,14 +278,28 @@ function tegnPriser() {
 function tegnTabell() {
   const {ms, ranks, gws} = B;
   const n = gws.length;
-  const rows = ms.map(x => {
+  const vis = utvalg(ms, state.alleTab);
+  const rows = vis.map(x => x === null ? '<tr class="gap"><td colspan="9">⋯</td></tr>' : (() => {
     const r = n ? ranks[n - 1].get(x) : 0, f = n > 1 ? ranks[n - 2].get(x) : r, d = f - r;
     const mv = d > 0 ? `<span class="mv up" title="Opp ${d}">▲${d}</span>` : d < 0 ? `<span class="mv dn" title="Ned ${-d}">▼${-d}</span>` : '';
     const snitt = n ? (x.sum / n).toFixed(1).replace('.', ',') : '–';
     return `<tr data-id="${x.m.id}" class="${state.valgt === x.m.id ? 'sel' : ''}"><td class="plass l">${r}${mv}</td><td class="l"><span class="nm">${esc(x.m.navn)}</span><span class="lag">${esc(x.m.lag)}</span></td><td class="big">${x.sum}</td><td>${snitt}</td><td>${x.seire}</td><td>${x.beste}</td><td>${x.kapt}</td><td>${x.minus ? '−' + x.minus : 0}</td><td>${x.benk}</td></tr>`;
-  }).join('');
+  })()).join('');
   $('#tabell').innerHTML = `<thead><tr><th class="l">#</th><th class="l">Manager</th><th>Poeng</th><th>Snitt</th><th>Seire</th><th>Beste</th><th>Kaptein</th><th>Minus</th><th>Benk</th></tr></thead><tbody>${rows}</tbody>`;
   velgbar('#tabell');
+  mer('#merTab', 'alleTab');
+}
+// Topp VIS + valgt manager (med ⋯ imellom), eller alle
+function utvalg(ms, alle) {
+  if (alle || ms.length <= VIS + 2) return ms;
+  const v = ms.slice(0, VIS), i = ms.findIndex(x => x.m.id === state.valgt);
+  return i >= VIS ? [...v, null, ms[i]] : v;
+}
+function mer(sel, key) {
+  const b = $(sel), n = D.managere.length;
+  b.hidden = n <= VIS + 2;
+  b.textContent = state[key] ? `Vis bare topp ${VIS}` : `Vis alle ${n}`;
+  b.onclick = () => { state[key] = !state[key]; render(); };
 }
 
 function tegnGrid() {
@@ -286,7 +307,7 @@ function tegnGrid() {
   const alle = ms.flatMap(x => x.p.filter((_, i) => x.rr[i]));
   const mn = Math.min(...alle, 0), mx = Math.max(...alle, 1);
   const head = `<thead><tr><th class="sticky">Manager</th>${gws.map(g => `<th>R${g}</th>`).join('')}<th>Sum</th></tr></thead>`;
-  const body = ms.map(x => `<tr data-id="${x.m.id}" class="${state.valgt === x.m.id ? 'sel' : ''}"><td class="sticky nm" title="${esc(x.m.lag)}">${esc(x.m.navn)}</td>${x.p.map((v, i) => {
+  const body = utvalg(ms, state.alleGrid).map(x => x === null ? `<tr class="gap"><td class="sticky">⋯</td><td colspan="${gws.length + 1}"></td></tr>` : `<tr data-id="${x.m.id}" class="${state.valgt === x.m.id ? 'sel' : ''}"><td class="sticky nm" title="${esc(x.m.lag)}">${esc(x.m.navn)}</td>${x.p.map((v, i) => {
     const r = x.rr[i]; if (!r) return '<td class="c"><span>–</span></td>';
     const a = .05 + .8 * ((v - mn) / (mx - mn || 1));
     const chip = CHIP[r.chip] || (r.chip ? r.chip.slice(0, 2).toUpperCase() : '');
@@ -298,6 +319,7 @@ function tegnGrid() {
   const foot = `<tfoot><tr><td class="sticky">Ligasnitt</td>${snitt.map(v => `<td>${v}</td>`).join('')}<td></td></tr><tr><td class="sticky">FPL-snitt</td>${fpl.map(v => `<td>${v}</td>`).join('')}<td></td></tr></tfoot>`;
   $('#grid').innerHTML = head + `<tbody>${body}</tbody>` + foot;
   velgbar('#grid');
+  mer('#merGrid', 'alleGrid');
   // tooltip per rute
   $('#grid tbody').onmousemove = e => {
     const td = e.target.closest('td.c[data-gw]'); if (!td) return skjulTip();
@@ -314,47 +336,45 @@ function tegnGrid() {
 }
 
 function velgbar(sel) {
-  document.querySelectorAll(sel + ' tbody tr').forEach(tr => tr.onclick = () => {
-    const id = +tr.dataset.id; state.valgt = state.valgt === id ? null : id;
-    document.querySelectorAll('tbody tr').forEach(t => t.classList.toggle('sel', +t.dataset.id === state.valgt));
-    tegnKonkurranser(); tegnGraf();
+  document.querySelectorAll(sel + ' tbody tr[data-id]').forEach(tr => tr.onclick = () => {
+    const id = +tr.dataset.id; state.valgt = state.valgt === id ? null : id; render();
   });
 }
 
 function tegnGraf() {
   const svg = $('#chart'); if (!svg || !B) return;
-  const {ms, gws, ranks} = B, n = ms.length;
+  const {ms, gws, ranks} = B, L = gws.length - 1;
+  // topp 12 i perioden + valgt manager
+  const vist = ms.filter((m, k) => k < 12 || m.m.id === state.valgt);
+  const maxR = Math.max(2, ...vist.flatMap(m => gws.map((_, i) => ranks[i].get(m))));
   const W = Math.max(320, svg.clientWidth || svg.parentNode.clientWidth - 40);
-  const nameW = Math.min(150, W * .3), padL = 30, padT = 14, padB = 30, rowH = Math.max(20, Math.min(30, 420 / n));
-  const H = padT + padB + (n - 1) * rowH + 4;
+  const nameW = Math.min(160, W * .32), padL = 34, padT = 14, padB = 30, H = W < 600 ? 380 : 460;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px';
-  const x = i => gws.length < 2 ? padL + (W - padL - nameW) / 2 : padL + i * (W - padL - nameW - 10) / (gws.length - 1);
-  const y = r => padT + (r - 1) * rowH;
+  const x = i => gws.length < 2 ? padL + (W - padL - nameW) / 2 : padL + i * (W - padL - nameW - 14) / (gws.length - 1);
+  const y = r => padT + (r - 1) / (maxR - 1) * (H - padT - padB);
   let s = '';
-  for (let r = 1; r <= n; r++) s += `<text x="${padL - 8}" y="${y(r) + 4}" text-anchor="end">${r}</text>`;
-  const every = Math.ceil(gws.length / Math.floor((W - nameW) / 38));
-  gws.forEach((g, i) => { s += `<line class="gl" x1="${x(i)}" x2="${x(i)}" y1="${padT - 6}" y2="${H - padB + 6}"/>`; if (i % every === 0 || i === gws.length - 1) s += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">R${g}</text>`; });
+  const steg = [1, 2, 5, 10, 20, 25, 50].find(t => (maxR - 1) / t <= 8) || 100;
+  const tikk = [1]; for (let r = steg; r <= maxR; r += steg) if (r > 1) tikk.push(r);
+  tikk.forEach(r => s += `<line class="gl" x1="${padL}" x2="${x(L)}" y1="${y(r)}" y2="${y(r)}"/><text x="${padL - 8}" y="${y(r) + 4}" text-anchor="end">${r}</text>`);
+  const every = Math.ceil(gws.length / Math.max(1, Math.floor((W - nameW) / 38)));
+  gws.forEach((g, i) => { if (i % every === 0 || i === L) s += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">R${g}</text>`; });
   s += `<line class="xh" id="xh" x1="0" x2="0" y1="${padT - 6}" y2="${H - padB + 6}" visibility="hidden"/>`;
-  const sorted = [...ms].sort((a, b) => (a.m.id === state.valgt) - (b.m.id === state.valgt));
-  sorted.forEach(m => {
+  [...vist].sort((a, b) => (a.m.id === state.valgt) - (b.m.id === state.valgt)).forEach(m => {
     const on = m.m.id === state.valgt;
     const d = gws.map((_, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(ranks[i].get(m)).toFixed(1)}`).join('');
     s += `<path class="ln${on ? ' on' : ''}" data-id="${m.m.id}" d="${d}"/>`;
     if (gws.length === 1) s += `<circle cx="${x(0)}" cy="${y(ranks[0].get(m))}" r="5" fill="${on ? 'var(--gold2)' : 'rgba(248,239,226,.5)'}"/>`;
   });
-  // navn ved siste punkt – managere med delt plass samles i én etikett
-  const grupper = new Map();
-  ms.forEach(m => { const r = ranks[gws.length - 1].get(m); grupper.set(r, [...(grupper.get(r) || []), m]); });
-  grupper.forEach((g, r) => {
-    const on = g.some(m => m.m.id === state.valgt);
-    const tekst = g.length > 1 ? g.map(m => m.m.navn.split(' ')[0]).join(' / ') : g[0].m.navn;
-    s += `<text class="lbl${on ? ' on' : ''}" data-id="${(g.find(m => m.m.id === state.valgt) || g[0]).m.id}" x="${x(gws.length - 1) + 10}" y="${y(r) + 4}">${esc(kort(tekst, nameW))}</text>`;
-  });
+  // navn ved siste punkt, skjøvet fra hverandre så de ikke overlapper
+  const lbl = vist.map(m => ({m, r: ranks[L].get(m), y: y(ranks[L].get(m)) + 4})).sort((a, b) => a.r - b.r || a.m.m.navn.localeCompare(b.m.m.navn));
+  for (let i = 1; i < lbl.length; i++) lbl[i].y = Math.max(lbl[i].y, lbl[i - 1].y + 14);
+  const over = lbl.length ? lbl.at(-1).y - (H - 4) : 0;
+  if (over > 0) lbl.forEach(l => l.y -= over);
+  lbl.forEach(l => { const on = l.m.m.id === state.valgt;
+    s += `<text class="lbl${on ? ' on' : ''}" data-id="${l.m.m.id}" x="${x(L) + 10}" y="${l.y.toFixed(1)}">${l.r}. ${esc(kort(l.m.m.navn, nameW - 22))}</text>`; });
   svg.innerHTML = s;
   svg.querySelectorAll('[data-id]').forEach(el => el.onclick = e => {
-    const id = +el.dataset.id; state.valgt = state.valgt === id ? null : id;
-    document.querySelectorAll('tbody tr').forEach(t => t.classList.toggle('sel', +t.dataset.id === state.valgt));
-    tegnKonkurranser(); tegnGraf(); e.stopPropagation();
+    const id = +el.dataset.id; state.valgt = state.valgt === id ? null : id; render(); e.stopPropagation();
   });
   svg.onmousemove = e => {
     const pt = svg.getBoundingClientRect(), mx = (e.clientX - pt.left) * W / pt.width;
