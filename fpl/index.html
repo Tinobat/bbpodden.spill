@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BB Fantasy – poeng per runde</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Great+Vibes&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/jul.css">
+<style>
+main{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,14px) 60px;display:grid;gap:22px}
+.hero{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px 24px}
+.hero h2{font-size:clamp(34px,5vw,56px)}
+.hero .script{font-size:clamp(30px,4vw,42px);color:var(--gold2);line-height:1}
+.meta{color:var(--mut);font-size:14px;text-align:right}
+.meta b{color:var(--cream)}
+.panel{background:var(--panel);border-radius:16px;padding:clamp(14px,2vw,22px);box-shadow:0 8px 0 rgba(0,0,0,.18);border-top:4px solid var(--gold)}
+.panel h3{font:700 clamp(22px,2.4vw,28px)/1.1 Oswald,sans-serif;margin:0 0 4px}
+.panel .sub{margin:0 0 14px;color:var(--mut);font-size:14px}
+.filters{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;position:sticky;top:0;z-index:5;background:rgba(4,44,56,.95);backdrop-filter:blur(6px);border-top-color:var(--gold2)}
+.filters label{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.filters select{width:auto;min-height:40px;padding:6px 10px}
+.seg{display:inline-flex;border-radius:999px;box-shadow:inset 0 0 0 2px rgba(248,239,226,.35);overflow:hidden}
+.seg button{min-height:40px;padding:6px 14px;border:0;background:none;color:var(--cream);font-weight:600;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--gold2);color:var(--ink)}
+.chk{cursor:pointer}.chk input{width:20px;min-height:20px;height:20px;accent-color:var(--gold)}
+.sp{flex:1}
+
+/* konkurranser */
+.konk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.kk{background:var(--paper);color:var(--ink);border-radius:14px;padding:18px;box-shadow:0 8px 0 rgba(0,0,0,.18);display:flex;flex-direction:column;gap:12px}
+.kh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.kk h3{margin:0;font:700 28px/1 Oswald,sans-serif;color:var(--teal2)}
+.kk .sub{color:#4a6b71;margin:0}
+.kk .pill{display:inline-block;padding:3px 12px;border-radius:999px;background:var(--teal2);color:var(--gold2);font:600 13px Inter,sans-serif;white-space:nowrap}
+.vinn{display:flex;gap:12px;align-items:center;background:linear-gradient(135deg,#FBDD8A,var(--gold));border-radius:12px;padding:12px 14px}
+.crown{font-size:30px;line-height:1;color:var(--teal2)}
+.vinn .who{font:700 24px/1.05 Oswald,sans-serif;color:var(--teal2)}
+.vinn .hva{font-size:14px}
+.vinn .small{color:#4a5a3a}
+.kk ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.kk li{display:flex;align-items:center;gap:10px;padding:6px 4px;border-bottom:1px solid rgba(10,63,74,.1);font-variant-numeric:tabular-nums}
+.kk li.sel{background:rgba(233,174,58,.25);border-radius:6px}
+.kk .pl{font:700 16px Oswald,sans-serif;width:22px;color:var(--goldd)}
+.kk .nn{flex:1;font-weight:600}.kk .nn small{display:block;font-weight:400;font-size:12px;color:#4a6b71}
+.kk li b{font:700 18px Oswald,sans-serif}
+
+/* priser */
+.awards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:12px}
+.aw{background:var(--paper);color:var(--ink);border-radius:12px;padding:14px 16px;display:grid;gap:2px}
+.aw .k{font:700 13px/1.2 Inter,sans-serif;letter-spacing:.6px;text-transform:uppercase;color:#4a6b71}
+.aw .who{font:700 22px/1.1 Oswald,sans-serif;color:var(--teal2)}
+.aw .val{font-size:14px;color:#35565d}
+
+/* tabeller */
+.scroll{overflow-x:auto;border-radius:10px;-webkit-overflow-scrolling:touch}
+table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid rgba(248,239,226,.1)}
+th{font:600 12px Inter,sans-serif;letter-spacing:.5px;text-transform:uppercase;color:var(--mut);position:sticky;top:0;background:#062f3c}
+th.l,td.l{text-align:left}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:rgba(248,239,226,.06)}
+tbody tr.sel td{background:rgba(246,201,92,.16)}
+.nm{font-weight:700}.lag{display:block;font-size:12px;color:var(--mut);font-weight:400}
+.plass{font:700 18px Oswald,sans-serif;color:var(--gold2);width:44px}
+.mv{font-size:12px;margin-left:4px}.up{color:#7fd8a6}.dn{color:#f0a39a}
+.big{font:700 20px Oswald,sans-serif}
+
+/* rutenett: poeng per runde */
+#grid th.sticky,#grid td.sticky{position:sticky;left:0;z-index:2;background:#062f3c;text-align:left;min-width:150px;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+#grid th.sticky{z-index:3}
+#grid td.c{padding:0;min-width:44px;height:40px;position:relative}
+#grid td.c span{display:grid;place-items:center;height:36px;margin:2px;border-radius:6px;font-weight:600;color:var(--cream)}
+#grid td.c.win span{box-shadow:inset 0 0 0 2px var(--gold2);font-weight:700}
+#grid td.c.lo span{box-shadow:inset 0 0 0 2px rgba(240,163,154,.8)}
+#grid td.c sup{position:absolute;top:2px;right:4px;font-size:9px;font-weight:700;color:var(--gold2);letter-spacing:.3px}
+#grid tfoot td{color:var(--mut);font-size:13px;border-bottom:0}
+#grid tfoot td.sticky{font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:13px;color:var(--mut);margin-top:12px}
+.legend i{display:inline-block;width:18px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+.ramp{display:inline-block;width:110px;height:12px;border-radius:4px;vertical-align:-1px;margin:0 6px;background:linear-gradient(90deg,rgba(246,201,92,.05),rgba(246,201,92,.85))}
+
+/* graf */
+#chart{width:100%;height:auto;display:block;touch-action:pan-y}
+#chart .gl{stroke:rgba(248,239,226,.1)}
+#chart text{fill:var(--mut);font:12px Inter,sans-serif}
+#chart .ln{fill:none;stroke:rgba(248,239,226,.28);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;cursor:pointer}
+#chart .ln.on{stroke:var(--gold2);stroke-width:3.5}
+#chart .lbl{font-weight:600;fill:var(--cream)}
+#chart .lbl.on{fill:var(--gold2);font-weight:700}
+#chart .xh{stroke:rgba(248,239,226,.4);stroke-dasharray:3 3}
+.tip{position:fixed;z-index:20;pointer-events:none;background:var(--paper);color:var(--ink);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.45;box-shadow:0 6px 18px rgba(0,0,0,.35);max-width:260px}
+.tip b{font-family:Oswald,sans-serif;font-size:15px}
+.tip[hidden]{display:none}
+.tip .r{display:flex;justify-content:space-between;gap:14px}
+.empty{padding:40px 20px;text-align:center}
+.foot{text-align:center}
+.foot a{color:var(--gold2)}
+@media(max-width:640px){.filters{position:static}.meta{text-align:left}#grid td.c{min-width:38px}th,td{padding:7px 8px}}
+</style></head><body>
+<header class="top"><a class="brand" href="../"><img class="logo" src="../assets/bb-merke.png" alt="BB – Idrett og kultur"><h1>Spill</h1></a><span class="sp"></span><a class="ibtn" href="../"><span class="lbl">Alle spill</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></a></header>
+
+<main id="app">
+  <section class="hero">
+    <div><div class="script">BB Fantasy</div><h2 id="ligaNavn">Poeng per runde</h2></div>
+    <div class="meta" id="meta"></div>
+  </section>
+  <div class="panel empty" id="laster">Laster poeng …</div>
+</main>
+<div class="tip" id="tip" hidden></div>
+
+<script src="../assets/jul.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const CHIP = {wildcard:'WC', bboost:'BB', '3xc':'TC', freehit:'FH', manager:'AM'};
+const CHIPNAVN = {WC:'Wildcard', BB:'Bench Boost', TC:'Triple Captain', FH:'Free Hit', AM:'Assistant Manager'};
+// Ligaens konkurranser. Endre runder og premier her. til: 38 = ut sesongen.
+const KONKURRANSER = [
+  {navn: 'Runde 1–8', fra: 1, til: 8, premie: 'Periodepremien'},
+  {navn: 'Runde 9–18', fra: 9, til: 18, premie: 'Valgfri PL-drakt'},
+  {navn: 'Totalt', fra: 1, til: 38, premie: 'Sammenlagtseieren'},
+];
+const state = {fra:1, til:1, netto:true, valgt:null};
+let D;
+
+fetch('data.json?t=' + Date.now()).then(r => { if (!r.ok) throw 0; return r.json(); }).then(init).catch(() => {
+  $('#laster').innerHTML = '<h3>Ingen data ennå</h3><p class="sub" style="margin:0">Poengene hentes automatisk fra FPL hver tredje time. Kom tilbake om litt.</p>';
+});
+
+function init(data) {
+  D = data;
+  const gws = D.runder.map(r => r.gw);
+  state.fra = gws[0] || 1; state.til = gws.at(-1) || 1;
+  const p = new URLSearchParams(location.search);
+  if (+p.get('fra')) state.fra = Math.max(state.fra, +p.get('fra'));
+  if (+p.get('til')) state.til = Math.min(state.til, +p.get('til'));
+  if (p.get('brutto') === '1') state.netto = false;
+
+  $('#ligaNavn').textContent = D.liga.navn;
+  const t = D.oppdatert ? new Date(D.oppdatert).toLocaleString('no-NO', {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : '–';
+  const naa = D.runder.find(r => r.naa);
+  $('#meta').innerHTML = `<b>Runde ${D.naavaerende_runde}</b>${naa && !naa.ferdig ? ' · pågår' : ''}<br>${D.managere.length} lag · oppdatert ${t}`;
+
+  const opts = gws.map(g => `<option value="${g}">${g}</option>`).join('');
+  $('#laster').outerHTML = `
+  <section class="konk" id="konk"></section>
+  <div class="panel filters" role="group" aria-label="Velg periode">
+    <label>Fra runde <select id="fra">${opts}</select></label>
+    <label>til <select id="til">${opts}</select></label>
+    <div class="seg" role="group" aria-label="Hurtigvalg">
+      <button data-q="alle">Hele sesongen</button><button data-q="5">Siste 5</button><button data-q="1">Siste runde</button>
+    </div>
+    <span class="sp"></span>
+    <label class="chk"><input type="checkbox" id="netto"> Trekk fra minuspoeng for bytter</label>
+  </div>
+  <section class="panel"><h3>Utmerkelser</h3><p class="sub" id="awSub"></p><div class="awards" id="awards"></div></section>
+  <section class="panel"><h3>Tabell</h3><p class="sub" id="tabSub"></p><div class="scroll"><table id="tabell"></table></div></section>
+  <section class="panel"><h3>Poeng per runde</h3><p class="sub">Sterkere gull = flere poeng. Trykk på en rad for å følge én manager.</p><div class="scroll"><table id="grid"></table></div>
+    <div class="legend"><span>Få poeng<span class="ramp"></span>mange</span><span><i style="box-shadow:inset 0 0 0 2px var(--gold2)"></i>Rundens vinner</span><span><i style="box-shadow:inset 0 0 0 2px rgba(240,163,154,.8)"></i>Rundens dårligste</span><span><b style="color:var(--gold2);font-size:11px">TC BB FH WC</b> = chip brukt</span></div></section>
+  <section class="panel"><h3>Plassering runde for runde</h3><p class="sub">Plassering i ligaen for den valgte perioden. Hold over eller trykk på en linje.</p><svg id="chart" role="img" aria-label="Plassering i ligaen per runde"></svg></section>
+  <p class="small foot">Data fra Fantasy Premier League, hentet automatisk. <a href="https://fantasy.premierleague.com/leagues/${D.liga.id}/standings/c" target="_blank" rel="noopener">Åpne ligaen på FPL</a></p>`;
+
+  tegnKonkurranser();
+  $('#fra').value = state.fra; $('#til').value = state.til; $('#netto').checked = state.netto;
+  $('#fra').onchange = e => { state.fra = +e.target.value; if (state.til < state.fra) state.til = state.fra; render(); };
+  $('#til').onchange = e => { state.til = +e.target.value; if (state.fra > state.til) state.fra = state.til; render(); };
+  $('#netto').onchange = e => { state.netto = e.target.checked; render(); };
+  document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
+    const last = gws.at(-1), q = b.dataset.q;
+    state.til = last; state.fra = q === 'alle' ? gws[0] : Math.max(gws[0], last - (+q) + 1); render();
+  });
+  render();
+  addEventListener('resize', () => { clearTimeout(window._rt); window._rt = setTimeout(tegnGraf, 150); });
+}
+
+const pts = r => r ? r.poeng - (state.netto ? r.minus : 0) : 0;
+const rundeAv = (m, g) => m.runder.find(r => r.gw === g);
+
+function beregn() {
+  const gws = D.runder.map(r => r.gw).filter(g => g >= state.fra && g <= state.til);
+  const ms = D.managere.map(m => {
+    const rr = gws.map(g => rundeAv(m, g));
+    const p = rr.map(pts);
+    return {m, rr, p, sum: p.reduce((a, b) => a + b, 0), minus: rr.reduce((a, r) => a + (r?.minus || 0), 0),
+      benk: rr.reduce((a, r) => a + (r?.benk || 0), 0), kapt: rr.reduce((a, r) => a + (r?.kaptein?.poeng || 0), 0),
+      beste: Math.max(...p, 0), seire: 0, bunn: 0};
+  });
+  // rundevinnere og bunnplasser (delt plass teller for alle)
+  const win = [], lo = [];
+  gws.forEach((g, i) => {
+    const spilt = ms.filter(x => x.rr[i]);
+    if (!spilt.length) { win.push(-1); lo.push(-1); return; }
+    const vals = spilt.map(x => x.p[i]), mx = Math.max(...vals), mn = Math.min(...vals);
+    win.push(mx); lo.push(mn);
+    spilt.forEach(x => { if (x.p[i] === mx) x.seire++; if (x.p[i] === mn && mn !== mx) x.bunn++; });
+  });
+  ms.sort((a, b) => b.sum - a.sum || b.beste - a.beste);
+  // plassering etter hver runde i perioden (kumulativt)
+  const ranks = gws.map((_, i) => {
+    const cum = ms.map(x => ({x, s: x.p.slice(0, i + 1).reduce((a, b) => a + b, 0)}));
+    const sorted = [...cum].sort((a, b) => b.s - a.s);
+    const r = new Map();
+    cum.forEach(c => r.set(c.x, sorted.findIndex(s => s.s === c.s) + 1));
+    return r;
+  });
+  return {gws, ms, win, lo, ranks};
+}
+
+let B;
+function render() {
+  $('#fra').value = state.fra; $('#til').value = state.til;
+  const q = new URLSearchParams();
+  const gws = D.runder.map(r => r.gw);
+  if (state.fra !== gws[0]) q.set('fra', state.fra);
+  if (state.til !== gws.at(-1)) q.set('til', state.til);
+  if (!state.netto) q.set('brutto', '1');
+  history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
+  B = beregn();
+  const per = state.fra === state.til ? `runde ${state.fra}` : `runde ${state.fra}–${state.til}`;
+  $('#awSub').textContent = `Gjelder ${per}.`;
+  $('#tabSub').textContent = `Poeng i ${per}${state.netto ? ', etter minuspoeng' : ', uten å trekke fra minuspoeng'}. Pilene viser endring fra runden før.`;
+  tegnPriser(); tegnTabell(); tegnGrid(); tegnGraf();
+}
+
+// Konkurransene bruker alltid netto poeng (som i appen), uansett avkrysningsboksen
+function tegnKonkurranser() {
+  const sist = D.naavaerende_runde;
+  const naaRunde = D.runder.find(r => r.naa);
+  $('#konk').innerHTML = KONKURRANSER.map(k => {
+    const til = Math.min(k.til, sist);
+    if (sist < k.fra) return `<div class="kk"><div class="kh"><h3>${esc(k.navn)}</h3><span class="pill">Ikke startet</span></div><p class="sub">${esc(k.premie)}</p></div>`;
+    const ferdig = sist > k.til || (sist === k.til && naaRunde?.ferdig);
+    const liste = D.managere.map(m => {
+      const rr = m.runder.filter(r => r.gw >= k.fra && r.gw <= til);
+      return {m, sum: rr.reduce((a, r) => a + r.poeng - r.minus, 0)};
+    }).sort((a, b) => b.sum - a.sum);
+    const plass = x => liste.findIndex(y => y.sum === x.sum) + 1;
+    const leder = liste.filter(x => x.sum === liste[0].sum);
+    const status = ferdig ? 'Ferdig' : `Etter runde ${til}${k.til < 38 ? ` av ${k.til}` : ''}`;
+    const tekst = ferdig ? 'vant' : (leder.length > 1 ? 'deler ledelsen' : 'ligger an til å vinne');
+    const rader = liste.slice(0, 5).map(x => `<li class="${state.valgt === x.m.id ? 'sel' : ''}"><span class="pl">${plass(x)}</span><span class="nn">${esc(x.m.navn)}<small>${esc(x.m.lag)}</small></span><b>${x.sum}</b></li>`).join('');
+    const bak = liste[1] && leder.length === 1 ? `<span class="small">${liste[0].sum - liste[1].sum} poeng foran ${esc(liste[1].m.navn)}</span>` : '';
+    return `<div class="kk"><div class="kh"><h3>${esc(k.navn)}</h3><span class="pill">${status}</span></div>
+      <div class="vinn"><span class="crown" aria-hidden="true">★</span><div><div class="who">${leder.map(x => esc(x.m.navn)).join(' / ')}</div><div class="hva">${tekst}: <b>${esc(k.premie)}</b></div>${bak}</div></div>
+      <ol>${rader}</ol></div>`;
+  }).join('');
+}
+
+function vinner(ms, f, min) {
+  const v = ms.map(f); const best = min ? Math.min(...v) : Math.max(...v);
+  const w = ms.filter((_, i) => v[i] === best);
+  return {navn: w.map(x => x.m.navn).join(' / '), v: best, n: w.length};
+}
+function tegnPriser() {
+  const {ms, gws} = B; if (!ms.length) return;
+  let topp = {v: -1};
+  ms.forEach(x => x.p.forEach((v, i) => { if (x.rr[i] && v > topp.v) topp = {v, navn: x.m.navn, gw: gws[i]}; }));
+  let kapt = {v: -1};
+  ms.forEach(x => x.rr.forEach(r => { if (r?.kaptein && r.kaptein.poeng > kapt.v) kapt = {v: r.kaptein.poeng, navn: x.m.navn, k: r.kaptein.navn, gw: r.gw}; }));
+  const a = [
+    ['Leder', vinner(ms, x => x.sum), v => `${v} poeng`],
+    ['Flest rundeseire', vinner(ms, x => x.seire), v => `${v} ${v === 1 ? 'seier' : 'seire'}`],
+    ['Høyeste runde', {navn: topp.navn, v: topp.v}, v => `${v} poeng i runde ${topp.gw}`],
+    ['Beste kapteinsvalg', {navn: kapt.navn, v: kapt.v}, v => kapt.k ? `${kapt.k}, ${v} poeng (runde ${kapt.gw})` : '–'],
+    ['Flest kapteinspoeng', vinner(ms, x => x.kapt), v => `${v} poeng totalt`],
+    ['Mest minuspoeng', vinner(ms, x => x.minus), v => `−${v} for bytter`],
+    ['Mest på benken', vinner(ms, x => x.benk), v => `${v} poeng som ble sittende`],
+    ['Flest bunnplasser', vinner(ms, x => x.bunn), v => `${v} ${v === 1 ? 'runde' : 'runder'} sist`],
+  ];
+  $('#awards').innerHTML = a.map(([k, w, f]) => `<div class="aw"><span class="k">${k}</span><span class="who">${esc(w.navn || '–')}</span><span class="val">${w.v > 0 || k === 'Leder' ? f(w.v) : 'Ingen ennå'}</span></div>`).join('');
+}
+
+function tegnTabell() {
+  const {ms, ranks, gws} = B;
+  const n = gws.length;
+  const rows = ms.map(x => {
+    const r = n ? ranks[n - 1].get(x) : 0, f = n > 1 ? ranks[n - 2].get(x) : r, d = f - r;
+    const mv = d > 0 ? `<span class="mv up" title="Opp ${d}">▲${d}</span>` : d < 0 ? `<span class="mv dn" title="Ned ${-d}">▼${-d}</span>` : '';
+    const snitt = n ? (x.sum / n).toFixed(1).replace('.', ',') : '–';
+    return `<tr data-id="${x.m.id}" class="${state.valgt === x.m.id ? 'sel' : ''}"><td class="plass l">${r}${mv}</td><td class="l"><span class="nm">${esc(x.m.navn)}</span><span class="lag">${esc(x.m.lag)}</span></td><td class="big">${x.sum}</td><td>${snitt}</td><td>${x.seire}</td><td>${x.beste}</td><td>${x.kapt}</td><td>${x.minus ? '−' + x.minus : 0}</td><td>${x.benk}</td></tr>`;
+  }).join('');
+  $('#tabell').innerHTML = `<thead><tr><th class="l">#</th><th class="l">Manager</th><th>Poeng</th><th>Snitt</th><th>Seire</th><th>Beste</th><th>Kaptein</th><th>Minus</th><th>Benk</th></tr></thead><tbody>${rows}</tbody>`;
+  velgbar('#tabell');
+}
+
+function tegnGrid() {
+  const {ms, gws, win, lo} = B;
+  const alle = ms.flatMap(x => x.p.filter((_, i) => x.rr[i]));
+  const mn = Math.min(...alle, 0), mx = Math.max(...alle, 1);
+  const head = `<thead><tr><th class="sticky">Manager</th>${gws.map(g => `<th>R${g}</th>`).join('')}<th>Sum</th></tr></thead>`;
+  const body = ms.map(x => `<tr data-id="${x.m.id}" class="${state.valgt === x.m.id ? 'sel' : ''}"><td class="sticky nm" title="${esc(x.m.lag)}">${esc(x.m.navn)}</td>${x.p.map((v, i) => {
+    const r = x.rr[i]; if (!r) return '<td class="c"><span>–</span></td>';
+    const a = .05 + .8 * ((v - mn) / (mx - mn || 1));
+    const chip = CHIP[r.chip] || (r.chip ? r.chip.slice(0, 2).toUpperCase() : '');
+    const cls = v === win[i] ? 'win' : v === lo[i] && lo[i] !== win[i] ? 'lo' : '';
+    return `<td class="c ${cls}" data-gw="${gws[i]}"><span style="background:rgba(246,201,92,${a.toFixed(2)});${a > .55 ? 'color:var(--ink)' : ''}">${v}</span>${chip ? `<sup>${chip}</sup>` : ''}</td>`;
+  }).join('')}<td class="big">${x.sum}</td></tr>`).join('');
+  const snitt = gws.map((g, i) => { const v = ms.filter(x => x.rr[i]).map(x => x.p[i]); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : '–'; });
+  const fpl = gws.map(g => D.runder.find(r => r.gw === g)?.snitt ?? '–');
+  const foot = `<tfoot><tr><td class="sticky">Ligasnitt</td>${snitt.map(v => `<td>${v}</td>`).join('')}<td></td></tr><tr><td class="sticky">FPL-snitt</td>${fpl.map(v => `<td>${v}</td>`).join('')}<td></td></tr></tfoot>`;
+  $('#grid').innerHTML = head + `<tbody>${body}</tbody>` + foot;
+  velgbar('#grid');
+  // tooltip per rute
+  $('#grid tbody').onmousemove = e => {
+    const td = e.target.closest('td.c[data-gw]'); if (!td) return skjulTip();
+    const x = B.ms.find(m => m.m.id === +td.parentNode.dataset.id), g = +td.dataset.gw, r = rundeAv(x.m, g);
+    const chip = CHIP[r.chip];
+    visTip(e, `<b>${esc(x.m.navn)} · runde ${g}</b>
+      <div class="r"><span>Poeng</span><b>${r.poeng}</b></div>
+      ${r.minus ? `<div class="r"><span>Minus for bytter</span><span>−${r.minus}</span></div>` : ''}
+      ${r.kaptein ? `<div class="r"><span>Kaptein</span><span>${esc(r.kaptein.navn)} (${r.kaptein.poeng})</span></div>` : ''}
+      <div class="r"><span>På benken</span><span>${r.benk}</span></div>
+      ${chip ? `<div class="r"><span>Chip</span><span>${CHIPNAVN[chip] || chip}</span></div>` : ''}`);
+  };
+  $('#grid tbody').onmouseleave = skjulTip;
+}
+
+function velgbar(sel) {
+  document.querySelectorAll(sel + ' tbody tr').forEach(tr => tr.onclick = () => {
+    const id = +tr.dataset.id; state.valgt = state.valgt === id ? null : id;
+    document.querySelectorAll('tbody tr').forEach(t => t.classList.toggle('sel', +t.dataset.id === state.valgt));
+    tegnKonkurranser(); tegnGraf();
+  });
+}
+
+function tegnGraf() {
+  const svg = $('#chart'); if (!svg || !B) return;
+  const {ms, gws, ranks} = B, n = ms.length;
+  const W = Math.max(320, svg.clientWidth || svg.parentNode.clientWidth - 40);
+  const nameW = Math.min(150, W * .3), padL = 30, padT = 14, padB = 30, rowH = Math.max(20, Math.min(30, 420 / n));
+  const H = padT + padB + (n - 1) * rowH + 4;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px';
+  const x = i => gws.length < 2 ? padL + (W - padL - nameW) / 2 : padL + i * (W - padL - nameW - 10) / (gws.length - 1);
+  const y = r => padT + (r - 1) * rowH;
+  let s = '';
+  for (let r = 1; r <= n; r++) s += `<text x="${padL - 8}" y="${y(r) + 4}" text-anchor="end">${r}</text>`;
+  const every = Math.ceil(gws.length / Math.floor((W - nameW) / 38));
+  gws.forEach((g, i) => { s += `<line class="gl" x1="${x(i)}" x2="${x(i)}" y1="${padT - 6}" y2="${H - padB + 6}"/>`; if (i % every === 0 || i === gws.length - 1) s += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">R${g}</text>`; });
+  s += `<line class="xh" id="xh" x1="0" x2="0" y1="${padT - 6}" y2="${H - padB + 6}" visibility="hidden"/>`;
+  const sorted = [...ms].sort((a, b) => (a.m.id === state.valgt) - (b.m.id === state.valgt));
+  sorted.forEach(m => {
+    const on = m.m.id === state.valgt;
+    const d = gws.map((_, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(ranks[i].get(m)).toFixed(1)}`).join('');
+    s += `<path class="ln${on ? ' on' : ''}" data-id="${m.m.id}" d="${d}"/>`;
+    if (gws.length === 1) s += `<circle cx="${x(0)}" cy="${y(ranks[0].get(m))}" r="5" fill="${on ? 'var(--gold2)' : 'rgba(248,239,226,.5)'}"/>`;
+  });
+  // navn ved siste punkt – managere med delt plass samles i én etikett
+  const grupper = new Map();
+  ms.forEach(m => { const r = ranks[gws.length - 1].get(m); grupper.set(r, [...(grupper.get(r) || []), m]); });
+  grupper.forEach((g, r) => {
+    const on = g.some(m => m.m.id === state.valgt);
+    const tekst = g.length > 1 ? g.map(m => m.m.navn.split(' ')[0]).join(' / ') : g[0].m.navn;
+    s += `<text class="lbl${on ? ' on' : ''}" data-id="${(g.find(m => m.m.id === state.valgt) || g[0]).m.id}" x="${x(gws.length - 1) + 10}" y="${y(r) + 4}">${esc(kort(tekst, nameW))}</text>`;
+  });
+  svg.innerHTML = s;
+  svg.querySelectorAll('[data-id]').forEach(el => el.onclick = e => {
+    const id = +el.dataset.id; state.valgt = state.valgt === id ? null : id;
+    document.querySelectorAll('tbody tr').forEach(t => t.classList.toggle('sel', +t.dataset.id === state.valgt));
+    tegnKonkurranser(); tegnGraf(); e.stopPropagation();
+  });
+  svg.onmousemove = e => {
+    const pt = svg.getBoundingClientRect(), mx = (e.clientX - pt.left) * W / pt.width;
+    let i = 0, best = 1e9; gws.forEach((_, j) => { const d = Math.abs(x(j) - mx); if (d < best) { best = d; i = j; } });
+    if (mx > W - nameW + 5) return skjul();
+    const xh = $('#xh'); xh.setAttribute('x1', x(i)); xh.setAttribute('x2', x(i)); xh.setAttribute('visibility', 'visible');
+    const liste = [...ms].sort((a, b) => ranks[i].get(a) - ranks[i].get(b));
+    const vis = liste.length > 12 ? liste.filter((m, k) => k < 8 || m.m.id === state.valgt) : liste;
+    visTip(e, `<b>Etter runde ${gws[i]}</b>` + vis.map(m => `<div class="r"${m.m.id === state.valgt ? ' style="font-weight:700"' : ''}><span>${ranks[i].get(m)}. ${esc(m.m.navn)}</span><span>${m.p.slice(0, i + 1).reduce((a, b) => a + b, 0)}</span></div>`).join('') + (vis.length < liste.length ? `<div class="small" style="color:#4a6b71">+ ${liste.length - vis.length} til</div>` : ''));
+  };
+  const skjul = () => { $('#xh')?.setAttribute('visibility', 'hidden'); skjulTip(); };
+  svg.onmouseleave = skjul;
+}
+function kort(t, w) { const max = Math.floor(w / 7.5); return t.length > max ? t.slice(0, max - 1) + '…' : t; }
+function visTip(e, html) {
+  const t = $('#tip'); t.innerHTML = html; t.hidden = false;
+  const r = t.getBoundingClientRect();
+  let left = e.clientX + 14, top = e.clientY + 14;
+  if (left + r.width > innerWidth - 8) left = e.clientX - r.width - 14;
+  if (top + r.height > innerHeight - 8) top = Math.max(8, e.clientY - r.height - 14);
+  t.style.left = left + 'px'; t.style.top = top + 'px';
+}
+function skjulTip() { $('#tip').hidden = true; }
+</script>
+</body></html>

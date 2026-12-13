@@ -1,0 +1,35 @@
+name: Oppdater FPL-data
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"   # hver 3. time
+  workflow_dispatch:         # kan også kjøres manuelt fra Actions-fanen
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fpl-data
+  cancel-in-progress: false
+
+jobs:
+  hent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Hent poeng fra FPL
+        run: python fpl/hent_data.py
+      - name: Commit hvis noe er endret
+        run: |
+          if git diff --quiet -- fpl/data.json && [ -z "$(git ls-files --others --exclude-standard fpl/data.json)" ]; then
+            echo "Ingen endringer"; exit 0
+          fi
+          git config user.name "BB-Podden FPL-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add fpl/data.json
+          git commit -m "FPL: oppdaterte poeng"
+          git pull --rebase
+          git push
