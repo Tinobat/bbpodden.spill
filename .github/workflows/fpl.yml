@@ -4,6 +4,9 @@ on:
   schedule:
     - cron: "17 */3 * * *"   # hver 3. time
   workflow_dispatch:         # kan også kjøres manuelt fra Actions-fanen
+  push:                      # og når skriptet eller oppsettet endres
+    branches: [main]
+    paths: [fpl/hent_data.py, .github/workflows/fpl.yml]
 
 permissions:
   contents: write
