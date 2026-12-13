@@ -68,7 +68,12 @@ tbody tr.sel td{background:rgba(246,201,92,.16)}
 #grid th.sticky{z-index:3}
 #grid td.c{padding:0;min-width:44px;height:40px;position:relative}
 #grid td.c span{display:grid;place-items:center;height:36px;margin:2px;border-radius:6px;font-weight:600;color:var(--cream)}
-#grid td.c.win span{box-shadow:inset 0 0 0 2px var(--gold2);font-weight:700}
+#grid td.c.win span{position:relative;overflow:hidden;font-weight:800;color:#3a2400!important;text-shadow:0 1px 0 rgba(255,246,210,.7);
+  background:linear-gradient(135deg,#FFF6C8 0%,#FFD95A 22%,#F2B21C 48%,#FFE27A 62%,#C98A0C 100%)!important;
+  box-shadow:inset 0 0 0 2px #FFF1B0,0 0 10px rgba(255,205,60,.75),0 0 2px #FFE27A}
+#grid td.c.win span::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.85) 48%,transparent 62%);transform:translateX(-120%);animation:glans 3.2s ease-in-out infinite}
+@keyframes glans{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+.legend i.gull{background:linear-gradient(135deg,#FFF6C8,#FFD95A 25%,#F2B21C 50%,#FFE27A 65%,#C98A0C);box-shadow:0 0 6px rgba(255,205,60,.75)}
 #grid td.c.lo span{box-shadow:inset 0 0 0 2px rgba(240,163,154,.8)}
 #grid td.c sup{position:absolute;top:2px;right:4px;font-size:9px;font-weight:700;color:var(--gold2);letter-spacing:.3px}
 #grid tfoot td{color:var(--mut);font-size:13px;border-bottom:0}
@@ -161,7 +166,7 @@ function init(data) {
   <section class="panel"><h3>Utmerkelser</h3><p class="sub" id="awSub"></p><div class="awards" id="awards"></div></section>
   <section class="panel"><h3>Tabell</h3><p class="sub" id="tabSub"></p><div class="scroll"><table id="tabell"></table></div><button class="btn ghost mer" id="merTab"></button></section>
   <section class="panel"><h3>Poeng per runde</h3><p class="sub">Sterkere gull = flere poeng. Trykk på en rad for å følge én manager.</p><div class="scroll"><table id="grid"></table></div><button class="btn ghost mer" id="merGrid"></button>
-    <div class="legend"><span>Få poeng<span class="ramp"></span>mange</span><span><i style="box-shadow:inset 0 0 0 2px var(--gold2)"></i>Rundens vinner</span><span><i style="box-shadow:inset 0 0 0 2px rgba(240,163,154,.8)"></i>Rundens dårligste</span><span><b style="color:var(--gold2);font-size:11px">TC BB FH WC</b> = chip brukt</span></div></section>
+    <div class="legend"><span>Få poeng<span class="ramp"></span>mange</span><span><i class="gull"></i>Rundens vinner</span><span><i style="box-shadow:inset 0 0 0 2px rgba(240,163,154,.8)"></i>Rundens dårligste</span><span><b style="color:var(--gold2);font-size:11px">TC BB FH WC</b> = chip brukt</span></div></section>
   <section class="panel"><h3>Plassering runde for runde</h3><p class="sub">Plassering i ligaen for den valgte perioden, for topp 12 og manageren du har valgt. Hold over eller trykk på en linje.</p><svg id="chart" role="img" aria-label="Plassering i ligaen per runde"></svg></section>
   <p class="small foot">Data fra Fantasy Premier League, hentet automatisk. <a href="https://fantasy.premierleague.com/leagues/${D.liga.id}/standings/c" target="_blank" rel="noopener">Åpne ligaen på FPL</a></p>`;
 
