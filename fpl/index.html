@@ -81,10 +81,12 @@ tbody tr.sel td{background:rgba(246,201,92,.16)}
 #chart{width:100%;height:auto;display:block;touch-action:pan-y}
 #chart .gl{stroke:rgba(248,239,226,.1)}
 #chart text{fill:var(--mut);font:12px Inter,sans-serif}
-#chart .ln{fill:none;stroke:rgba(248,239,226,.28);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;cursor:pointer}
-#chart .ln.on{stroke:var(--gold2);stroke-width:3.5}
-#chart .lbl{font-weight:600;fill:var(--cream)}
-#chart .lbl.on{fill:var(--gold2);font-weight:700}
+#chart .ln{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;cursor:pointer;transition:opacity .15s}
+#chart .ln.on{stroke-width:4.5}
+#chart .dim{opacity:.18}
+#chart .lbl{font-weight:700;cursor:pointer}
+#chart .lbl.on{font-size:13px;text-decoration:underline}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
 #chart .xh{stroke:rgba(248,239,226,.4);stroke-dasharray:3 3}
 .tip{position:fixed;z-index:20;pointer-events:none;background:var(--paper);color:var(--ink);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.45;box-shadow:0 6px 18px rgba(0,0,0,.35);max-width:260px}
 .tip b{font-family:Oswald,sans-serif;font-size:15px}
@@ -346,32 +348,41 @@ function tegnGraf() {
   const {ms, gws, ranks} = B, L = gws.length - 1;
   // topp 12 i perioden + valgt manager
   const vist = ms.filter((m, k) => k < 12 || m.m.id === state.valgt);
+  // Farger etter plassering ved slutten av perioden: naboer får farger som skiller seg mest mulig.
+  // 8 validerte farger; plass 9–12 gjenbruker dem med stiplet linje. Valgt manager utenfor topp 12 blir krem.
+  const FARGER = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
+  const stil = new Map();
+  [...vist].sort((a, b) => ranks[L].get(a) - ranks[L].get(b) || ms.indexOf(a) - ms.indexOf(b)).forEach((m, k) => {
+    stil.set(m, ms.indexOf(m) >= 12 ? {c: '#F8EFE2', dash: ''} : {c: FARGER[k % 8], dash: k >= 8 ? '7 5' : ''});
+  });
+  B.stil = stil;
   const maxR = Math.max(2, ...vist.flatMap(m => gws.map((_, i) => ranks[i].get(m))));
   const W = Math.max(320, svg.clientWidth || svg.parentNode.clientWidth - 40);
   const nameW = Math.min(160, W * .32), padL = 34, padT = 14, padB = 30, H = W < 600 ? 380 : 460;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px';
   const x = i => gws.length < 2 ? padL + (W - padL - nameW) / 2 : padL + i * (W - padL - nameW - 14) / (gws.length - 1);
-  const y = r => padT + (r - 1) / (maxR - 1) * (H - padT - padB);
+  // logaritmisk skala: gir mer plass til toppen av tabellen, der kampen står
+  const y = r => padT + Math.log(r) / Math.log(maxR) * (H - padT - padB);
   let s = '';
-  const steg = [1, 2, 5, 10, 20, 25, 50].find(t => (maxR - 1) / t <= 8) || 100;
-  const tikk = [1]; for (let r = steg; r <= maxR; r += steg) if (r > 1) tikk.push(r);
+  const tikk = [1, 2, 3, 5, 10, 20, 50, 100].filter(r => r <= maxR);
   tikk.forEach(r => s += `<line class="gl" x1="${padL}" x2="${x(L)}" y1="${y(r)}" y2="${y(r)}"/><text x="${padL - 8}" y="${y(r) + 4}" text-anchor="end">${r}</text>`);
   const every = Math.ceil(gws.length / Math.max(1, Math.floor((W - nameW) / 38)));
   gws.forEach((g, i) => { if (i % every === 0 || i === L) s += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">R${g}</text>`; });
   s += `<line class="xh" id="xh" x1="0" x2="0" y1="${padT - 6}" y2="${H - padB + 6}" visibility="hidden"/>`;
   [...vist].sort((a, b) => (a.m.id === state.valgt) - (b.m.id === state.valgt)).forEach(m => {
-    const on = m.m.id === state.valgt;
+    const on = m.m.id === state.valgt, dim = state.valgt && !on ? ' dim' : '', st = stil.get(m);
     const d = gws.map((_, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(ranks[i].get(m)).toFixed(1)}`).join('');
-    s += `<path class="ln${on ? ' on' : ''}" data-id="${m.m.id}" d="${d}"/>`;
-    if (gws.length === 1) s += `<circle cx="${x(0)}" cy="${y(ranks[0].get(m))}" r="5" fill="${on ? 'var(--gold2)' : 'rgba(248,239,226,.5)'}"/>`;
+    s += `<path class="ln${on ? ' on' : ''}${dim}" data-id="${m.m.id}" d="${d}" stroke="${st.c}"${st.dash ? ` stroke-dasharray="${st.dash}"` : ''}/>`;
+    if (gws.length === 1) s += `<circle class="${dim}" cx="${x(0)}" cy="${y(ranks[0].get(m))}" r="5" fill="${st.c}"/>`;
   });
   // navn ved siste punkt, skjøvet fra hverandre så de ikke overlapper
-  const lbl = vist.map(m => ({m, r: ranks[L].get(m), y: y(ranks[L].get(m)) + 4})).sort((a, b) => a.r - b.r || a.m.m.navn.localeCompare(b.m.m.navn));
+  const lbl = vist.map(m => ({m, r: ranks[L].get(m), y: y(ranks[L].get(m)) + 4})).sort((a, b) => a.r - b.r || ms.indexOf(a.m) - ms.indexOf(b.m));
   for (let i = 1; i < lbl.length; i++) lbl[i].y = Math.max(lbl[i].y, lbl[i - 1].y + 14);
   const over = lbl.length ? lbl.at(-1).y - (H - 4) : 0;
   if (over > 0) lbl.forEach(l => l.y -= over);
-  lbl.forEach(l => { const on = l.m.m.id === state.valgt;
-    s += `<text class="lbl${on ? ' on' : ''}" data-id="${l.m.m.id}" x="${x(L) + 10}" y="${l.y.toFixed(1)}">${l.r}. ${esc(kort(l.m.m.navn, nameW - 22))}</text>`; });
+  lbl.forEach(l => { const on = l.m.m.id === state.valgt, dim = state.valgt && !on ? ' dim' : '', st = stil.get(l.m);
+    s += `<line class="${dim.trim()}" x1="${x(L) + 6}" x2="${x(L) + 22}" y1="${(l.y - 4).toFixed(1)}" y2="${(l.y - 4).toFixed(1)}" stroke="${st.c}" stroke-width="3"${st.dash ? ' stroke-dasharray="4 3"' : ''}/>`;
+    s += `<text class="lbl${on ? ' on' : ''}${dim}" data-id="${l.m.m.id}" x="${x(L) + 27}" y="${l.y.toFixed(1)}" style="fill:${st.c}">${l.r}. ${esc(kort(l.m.m.navn, nameW - 40))}</text>`; });
   svg.innerHTML = s;
   svg.querySelectorAll('[data-id]').forEach(el => el.onclick = e => {
     const id = +el.dataset.id; state.valgt = state.valgt === id ? null : id; render(); e.stopPropagation();
@@ -383,7 +394,7 @@ function tegnGraf() {
     const xh = $('#xh'); xh.setAttribute('x1', x(i)); xh.setAttribute('x2', x(i)); xh.setAttribute('visibility', 'visible');
     const liste = [...ms].sort((a, b) => ranks[i].get(a) - ranks[i].get(b));
     const vis = liste.length > 12 ? liste.filter((m, k) => k < 8 || m.m.id === state.valgt) : liste;
-    visTip(e, `<b>Etter runde ${gws[i]}</b>` + vis.map(m => `<div class="r"${m.m.id === state.valgt ? ' style="font-weight:700"' : ''}><span>${ranks[i].get(m)}. ${esc(m.m.navn)}</span><span>${m.p.slice(0, i + 1).reduce((a, b) => a + b, 0)}</span></div>`).join('') + (vis.length < liste.length ? `<div class="small" style="color:#4a6b71">+ ${liste.length - vis.length} til</div>` : ''));
+    visTip(e, `<b>Etter runde ${gws[i]}</b>` + vis.map(m => `<div class="r"${m.m.id === state.valgt ? ' style="font-weight:700"' : ''}><span>${B.stil?.get(m) ? `<i class="dot" style="background:${B.stil.get(m).c}"></i>` : ''}${ranks[i].get(m)}. ${esc(m.m.navn)}</span><span>${m.p.slice(0, i + 1).reduce((a, b) => a + b, 0)}</span></div>`).join('') + (vis.length < liste.length ? `<div class="small" style="color:#4a6b71">+ ${liste.length - vis.length} til</div>` : ''));
   };
   const skjul = () => { $('#xh')?.setAttribute('visibility', 'hidden'); skjulTip(); };
   svg.onmouseleave = skjul;
