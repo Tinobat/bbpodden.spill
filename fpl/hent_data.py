@@ -105,13 +105,20 @@ def main():
                 except Exception as e:
                     print(f"  fant ikke kaptein for {eid} runde {gw}: {e}")
             runder.append(rad)
-        # Ligatabellen oppdateres live under en runde, mens historikken henger etter.
-        # Juster runden som pågår så totalen blir lik den i appen.
+        # Runden som pågår: historikken henger etter og kan være innbyrdes motstridende
+        # (poeng og total oppdateres ikke samtidig). Regn derfor rundens poeng ut fra
+        # ligatabellens live-total minus totalen etter forrige runde, som alltid er riktig.
         if runder and runder[-1]["gw"] == naa and l.get("total") is not None:
-            diff = l["total"] - runder[-1]["total"]
-            if diff:
-                runder[-1]["poeng"] += diff
-                runder[-1]["total"] = l["total"]
+            forrige = runder[-2]["total"] if len(runder) > 1 else 0
+            runder[-1]["poeng"] = l["total"] - forrige + runder[-1]["minus"]
+            runder[-1]["total"] = l["total"]
+        # Kontroll: summen av rundene skal alltid bli totalen
+        sum_ = 0
+        for r in runder:
+            sum_ += r["poeng"] - r["minus"]
+            if sum_ != r["total"]:
+                print(f"  ADVARSEL: {l['player_name']} runde {r['gw']}: sum {sum_} != total {r['total']}")
+                sum_ = r["total"]
         managere.append({
             "id": eid,
             "navn": l["player_name"],
